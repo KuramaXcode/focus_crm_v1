@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campaign Control - Lite CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        body {
+            background: #050505;
+            color: #ccc;
+            height: 100vh;
+            margin: 0;
+            display: grid;
+            grid-template-columns: 250px 1fr;
+        }
+
+        .nav-panel {
+            background: #111;
+            border-right: 2px solid var(--lumon-teal);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .nav-item {
+            padding: 15px;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            border-bottom: 1px solid #222;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: rgba(0, 128, 128, 0.1);
+            color: var(--lumon-teal);
+            border-left: 4px solid var(--lumon-teal);
+        }
+
+        .content {
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .section {
+            margin-bottom: 40px;
+            border: 1px solid #222;
+            background: #0a0a0a;
+            padding: 20px;
+        }
+
+        .section h3 {
+            margin: 0 0 15px 0;
+            color: var(--lumon-teal);
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        .queue-row {
+            display: grid;
+            grid-template-columns: 200px 1fr 120px;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid #1b1b1b;
+        }
+
+        .queue-row:last-child {
+            border-bottom: 0;
+        }
+
+        .pill {
+            display: inline-block;
+            border: 1px solid #333;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 10px;
+            letter-spacing: 1px;
+        }
+
+        .pill.active {
+            border-color: var(--lumon-teal);
+            color: var(--lumon-teal);
+        }
+
+        .toggle-btn {
+            background: #111;
+            border: 1px solid #333;
+            color: #aaa;
+            padding: 6px 10px;
+            cursor: pointer;
+            font-size: 10px;
+            text-transform: uppercase;
+        }
+
+        .toggle-btn.active {
+            border-color: var(--lumon-teal);
+            color: var(--lumon-teal);
+        }
+
+        .agent-row {
+            display: grid;
+            grid-template-columns: 160px 1fr;
+            gap: 10px;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #1b1b1b;
+        }
+
+        .agent-row:last-child {
+            border-bottom: 0;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid #1f2a31;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 560px;
+            background: #081015;
+        }
+
+        th, td {
+            border-bottom: 1px solid #1b272f;
+            padding: 10px 12px;
+            text-align: left;
+            font-size: 11px;
+        }
+
+        th {
+            color: #89a7b3;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            font-size: 10px;
+        }
+
+        td strong {
+            color: #d7eef2;
+            font-weight: 600;
+        }
+
+        .group-head td {
+            background: #0d1820;
+            color: #9bc0ce;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            border-top: 1px solid #28424f;
+            border-bottom: 1px solid #28424f;
+            padding-top: 8px;
+            padding-bottom: 8px;
+        }
+
+        .source-rbl td {
+            border-left: 3px solid var(--focus-source-rbl);
+        }
+
+        .source-hdfc td {
+            border-left: 3px solid var(--focus-source-hdfc);
+        }
+
+        .source-cub td {
+            border-left: 3px solid var(--focus-source-cub);
+        }
+
+        .subtotal td {
+            background: #0b141b;
+            color: #c7e0e8;
+            font-weight: 600;
+        }
+
+        .campaign-checks {
+            display: flex;
+            gap: 10px;
+        }
+
+        label {
+            font-size: 11px;
+            color: #999;
+        }
+
+        .btn {
+            margin-top: 15px;
+            padding: 10px 16px;
+            border: 1px solid #333;
+            background: #111;
+            color: #bbb;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 1px;
+        }
+
+        .btn.primary {
+            border-color: var(--lumon-teal);
+            color: var(--lumon-teal);
+        }
+    </style>
+</head>
+
+<body class="crt grid-bg">
+    <div class="nav-panel">
+        <h3 style="color: var(--lumon-teal); text-align: center; margin-bottom: 40px;">SUPERVISOR</h3>
+        <div class="nav-item" onclick="window.location.href='queue.html'">AGENT WORKSTATION</div>
+        <div class="nav-item" onclick="window.location.href='dashboard.html'">OVERVIEW</div>
+        <div class="nav-item" onclick="window.location.href='queue_view.html'">QUEUE VIEW</div>
+        <div class="nav-item" onclick="window.location.href='companies.html'">COMPANIES</div>
+        <div class="nav-item" onclick="window.location.href='user_control.html'">USER CONTROL</div>
+        <div class="nav-item active">CAMPAIGN CONTROL</div>
+        <div class="nav-item" onclick="window.location.href='priority.html'">PRIORITY ENGINE</div>
+        <div class="nav-item" onclick="window.location.href='conversion.html'">CONVERSION LOGIC</div>
+        <div class="nav-item" onclick="window.location.href='call_analytics.html'">TEAM PERFORMANCE</div>
+        <div class="nav-item" onclick="window.location.href='analytics.html'">MACRO ANALYTICS</div>
+        <div class="nav-item" onclick="window.location.href='leads.html'">RAW DATA EXPLORER</div>
+        <div class="nav-item" onclick="window.location.href='upload.html'">DATA INGESTION</div>
+        <div class="nav-item" style="color: var(--lumon-red); margin-top: auto;" onclick="logout()">LOGOUT</div>
+    </div>
+
+    <div class="content">
+        <div class="section">
+            <h3>Queue Control</h3>
+            <div id="queueList"></div>
+        </div>
+
+        <div class="section">
+            <h3>Agent Campaign Access</h3>
+            <div id="agentList"></div>
+            <button class="btn primary" onclick="saveAssignments()">Save Assignments</button>
+        </div>
+
+        <div class="section">
+            <h3>Campaign-wise Lead Breakup</h3>
+            <div style="font-size:11px;color:#86a0ab;margin-bottom:10px;">CUB rule applied: `Application Status` present = `CUB_Infunnel`, blank = `CUB_Eligible`.</div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:120px;">Source</th>
+                            <th>Campaign</th>
+                            <th style="width:130px;">Total Leads</th>
+                            <th style="width:130px;">Conv Count</th>
+                            <th style="width:130px;">Target Conv%</th>
+                            <th style="width:130px;">Current Conv%</th>
+                        </tr>
+                    </thead>
+                    <tbody id="campaignBreakupBody">
+                        <tr><td colspan="6" style="color:#6f8792;">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sources = ['RBL', 'HDFC', 'CUB'];
+        let users = [];
+
+        function logout() { localStorage.removeItem('lumon_user'); window.location.href = 'index.html'; }
+
+        async function loadQueueState() {
+            const res = await fetch('/api/queue-state');
+            const state = await res.json();
+            const container = document.getElementById('queueList');
+            container.innerHTML = '';
+
+            sources.forEach(src => {
+                const active = !state[src] || state[src].active !== false;
+                const row = document.createElement('div');
+                row.className = 'queue-row';
+                row.innerHTML = `
+                    <div>${src} QUEUE</div>
+                    <div><span class="pill ${active ? 'active' : ''}">${active ? 'ACTIVE' : 'PAUSED'}</span></div>
+                    <button class="toggle-btn ${active ? 'active' : ''}" onclick="toggleQueue('${src}', ${!active})">
+                        ${active ? 'Pause' : 'Activate'}
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        async function toggleQueue(source, active) {
+            await fetch('/api/queue-state', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ source, active })
+            });
+            loadQueueState();
+        }
+
+        async function loadUsers() {
+            const res = await fetch('/api/users');
+            users = await res.json();
+            const container = document.getElementById('agentList');
+            container.innerHTML = '';
+
+            users.filter(u => u.role === 'agent').forEach(u => {
+                const row = document.createElement('div');
+                row.className = 'agent-row';
+                const checks = sources.map(s => {
+                    const checked = (u.campaigns || []).includes(s) ? 'checked' : '';
+                    return `<label><input type="checkbox" data-user="${u.username}" data-source="${s}" ${checked}/> ${s}</label>`;
+                }).join('');
+
+                row.innerHTML = `
+                    <div>${u.username}</div>
+                    <div class="campaign-checks">${checks}</div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        async function saveAssignments() {
+            const inputs = Array.from(document.querySelectorAll('input[type="checkbox"][data-user]'));
+            const updated = {};
+            inputs.forEach(i => {
+                const user = i.getAttribute('data-user');
+                const source = i.getAttribute('data-source');
+                if (!updated[user]) updated[user] = [];
+                if (i.checked) updated[user].push(source);
+            });
+
+            for (const [username, campaigns] of Object.entries(updated)) {
+                await fetch('/api/users/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, campaigns })
+                });
+            }
+            alert('Assignments saved.');
+        }
+
+        async function loadCampaignBreakup() {
+            const body = document.getElementById('campaignBreakupBody');
+            const normalizeKey = (value) => (value || '').toString().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const targetFallback = (source, campaign) => {
+                const src = (source || '').toString().trim().toUpperCase();
+                const key = normalizeKey(campaign);
+                if (src === 'RBL') {
+                    if (key === 'ALLELIGIBLE') return 4;
+                    if (key === 'RBLPREQDE2') return 10;
+                    if (key === 'RBLPOSTQDE2') return 60;
+                    if (key === 'RBLFAILEDHDFCAPPROVED' || key === 'RBLREJECTEDHDFC') return 4;
+                }
+                if (src === 'HDFC') {
+                    if (key === 'HDFCIPAPPROVED' || key === 'HDFCIPA') return 25;
+                    if (key === 'HDFCVKYCPENDING') return 60;
+                }
+                if (src === 'CUB') {
+                    if (key === 'CUBINFUNNEL') return 50;
+                }
+                return null;
+            };
+            try {
+                const res = await fetch('/api/campaign-breakup');
+                const data = await res.json();
+                const rows = (data && data.rows) || [];
+                if (!rows.length) {
+                    body.innerHTML = `<tr><td colspan="6" style="color:#6f8792;">No leads available.</td></tr>`;
+                    return;
+                }
+                const grouped = rows.reduce((acc, row) => {
+                    const key = row.source || 'UNKNOWN';
+                    if (!acc[key]) acc[key] = [];
+                    acc[key].push(row);
+                    return acc;
+                }, {});
+
+                const sourceOrder = ['RBL', 'HDFC', 'CUB'];
+                const html = [];
+                sourceOrder.forEach(source => {
+                    const items = grouped[source] || [];
+                    if (!items.length) return;
+                    const subtotal = items.reduce((sum, item) => sum + Number(item.total_leads || 0), 0);
+                    const subtotalConverted = items.reduce((sum, item) => sum + Number(item.converted_leads || 0), 0);
+                    const subtotalConvPct = subtotal > 0 ? ((subtotalConverted / subtotal) * 100).toFixed(2) : '0.00';
+
+                    html.push(`
+                        <tr class="group-head">
+                            <td colspan="6">${source} Card</td>
+                        </tr>
+                    `);
+
+                    items.forEach(item => {
+                        const targetVal = item.target_conv_pct !== null && item.target_conv_pct !== undefined
+                            ? item.target_conv_pct
+                            : targetFallback(item.source, item.campaign_label || item.campaign);
+                        html.push(`
+                            <tr class="source-${source.toLowerCase()}">
+                                <td><strong>${item.source}</strong></td>
+                                <td>${item.campaign_label || item.campaign}</td>
+                                <td>${Number(item.total_leads || 0).toLocaleString()}</td>
+                                <td>${Number(item.converted_leads || 0).toLocaleString()}</td>
+                                <td>${targetVal !== null && targetVal !== undefined ? `${targetVal}%` : '-'}</td>
+                                <td>${Number(item.current_conv_pct || 0).toFixed(2)}%</td>
+                            </tr>
+                        `);
+                    });
+
+                    html.push(`
+                        <tr class="subtotal">
+                            <td colspan="2">${source} Total</td>
+                            <td>${subtotal.toLocaleString()}</td>
+                            <td>${subtotalConverted.toLocaleString()}</td>
+                            <td>-</td>
+                            <td>${subtotalConvPct}%</td>
+                        </tr>
+                    `);
+                });
+
+                const unknownItems = grouped.UNKNOWN || [];
+                if (unknownItems.length) {
+                    html.push(`<tr class="group-head"><td colspan="6">Unknown Source</td></tr>`);
+                    unknownItems.forEach(item => {
+                        const targetVal = item.target_conv_pct !== null && item.target_conv_pct !== undefined
+                            ? item.target_conv_pct
+                            : targetFallback(item.source, item.campaign_label || item.campaign);
+                        html.push(`
+                            <tr>
+                                <td><strong>${item.source}</strong></td>
+                                <td>${item.campaign_label || item.campaign}</td>
+                                <td>${Number(item.total_leads || 0).toLocaleString()}</td>
+                                <td>${Number(item.converted_leads || 0).toLocaleString()}</td>
+                                <td>${targetVal !== null && targetVal !== undefined ? `${targetVal}%` : '-'}</td>
+                                <td>${Number(item.current_conv_pct || 0).toFixed(2)}%</td>
+                            </tr>
+                        `);
+                    });
+                }
+
+                body.innerHTML = html.join('');
+            } catch (e) {
+                console.error(e);
+                body.innerHTML = `<tr><td colspan="6" style="color:#d46d6d;">Unable to load campaign breakup.</td></tr>`;
+            }
+        }
+
+        loadQueueState();
+        loadUsers();
+        loadCampaignBreakup();
+    </script>
+    <script src='js/focus-nav.js'></script>
+</body>
+
+</html>

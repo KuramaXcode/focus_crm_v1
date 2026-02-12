@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Macro Analytics - FOCUS CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            height: 100vh;
+        }
+
+        .content-panel {
+            padding: 28px;
+            overflow-y: auto;
+            background: #060a0d;
+        }
+
+        .page-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 18px;
+        }
+
+        .subtitle {
+            margin: 6px 0 0 0;
+            font-size: 12px;
+            color: #7e9ba3;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .kpi-card {
+            background: #0c1419;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        .kpi-label {
+            font-size: 10px;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            color: #86a3aa;
+            margin-bottom: 4px;
+        }
+
+        .kpi-value {
+            font-size: 26px;
+            font-weight: 600;
+            color: #e8f8f6;
+            line-height: 1.1;
+        }
+
+        .panel {
+            background: #0a1116;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        .panel-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            color: var(--lumon-teal);
+            margin-bottom: 12px;
+        }
+
+        .portfolio-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .source-chip {
+            background: #101922;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 6px;
+            padding: 10px;
+            border-left-width: 3px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .source-chip.rbl {
+            border-left-color: var(--focus-source-rbl);
+        }
+
+        .source-chip.cub {
+            border-left-color: var(--focus-source-cub);
+        }
+
+        .source-chip.hdfc {
+            border-left-color: var(--focus-source-hdfc);
+        }
+
+        .source-chip b {
+            font-size: 18px;
+            color: #f0fbfb;
+        }
+
+        .source-chip span {
+            display: block;
+            color: #87a4ac;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .switch-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .source-btn {
+            background: #101a20;
+            color: #a6bec5;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 8px 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            font-size: 11px;
+            border-radius: 6px;
+        }
+
+        .source-btn.active {
+            border-color: var(--lumon-teal);
+            color: var(--lumon-teal);
+            box-shadow: 0 0 0 1px rgba(0, 163, 163, 0.2) inset;
+        }
+
+        .source-btn[data-source='RBL'].active {
+            border-color: var(--focus-source-rbl);
+            color: var(--focus-source-rbl);
+            box-shadow: 0 0 0 1px var(--focus-source-rbl-soft) inset;
+            background: linear-gradient(90deg, rgba(255, 90, 95, 0.08), rgba(255, 90, 95, 0.02));
+        }
+
+        .source-btn[data-source='CUB'].active {
+            border-color: var(--focus-source-cub);
+            color: var(--focus-source-cub);
+            box-shadow: 0 0 0 1px var(--focus-source-cub-soft) inset;
+            background: linear-gradient(90deg, rgba(0, 163, 163, 0.1), rgba(0, 163, 163, 0.03));
+        }
+
+        .source-btn[data-source='HDFC'].active {
+            border-color: var(--focus-source-hdfc);
+            color: var(--focus-source-hdfc);
+            box-shadow: 0 0 0 1px var(--focus-source-hdfc-soft) inset;
+            background: linear-gradient(90deg, rgba(74, 127, 255, 0.11), rgba(74, 127, 255, 0.03));
+        }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .stat-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .mini {
+            background: #0f171f;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 6px;
+            padding: 9px;
+        }
+
+        .mini .mini-label {
+            font-size: 10px;
+            color: #88a5ac;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            margin-bottom: 2px;
+        }
+
+        .mini .mini-value {
+            font-size: 18px;
+            color: #e5f6f4;
+        }
+
+        #cardReportPanel[data-source='RBL'] .mini .mini-value {
+            color: var(--focus-source-rbl);
+        }
+
+        #cardReportPanel[data-source='CUB'] .mini .mini-value {
+            color: var(--focus-source-cub);
+        }
+
+        #cardReportPanel[data-source='HDFC'] .mini .mini-value {
+            color: var(--focus-source-hdfc);
+        }
+
+        .chart-box {
+            background: #0d151c;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            padding: 10px;
+            min-height: 220px;
+        }
+
+        #cardReportPanel[data-source='RBL'] .chart-box,
+        #cardReportPanel[data-source='RBL'] .mini {
+            border-color: rgba(255, 90, 95, 0.28);
+            box-shadow: inset 0 0 0 1px rgba(255, 90, 95, 0.05);
+        }
+
+        #cardReportPanel[data-source='CUB'] .chart-box,
+        #cardReportPanel[data-source='CUB'] .mini {
+            border-color: rgba(0, 163, 163, 0.3);
+            box-shadow: inset 0 0 0 1px rgba(0, 163, 163, 0.06);
+        }
+
+        #cardReportPanel[data-source='HDFC'] .chart-box,
+        #cardReportPanel[data-source='HDFC'] .mini {
+            border-color: rgba(74, 127, 255, 0.3);
+            box-shadow: inset 0 0 0 1px rgba(74, 127, 255, 0.05);
+        }
+
+        .chart-title {
+            font-size: 11px;
+            color: #9bb5bb;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        #cardReportPanel[data-source='RBL'] .chart-title {
+            color: #f1b5b8;
+        }
+
+        #cardReportPanel[data-source='CUB'] .chart-title {
+            color: #9cd7d7;
+        }
+
+        #cardReportPanel[data-source='HDFC'] .chart-title {
+            color: #b2c6ff;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 11px;
+            gap: 8px;
+        }
+
+        .bar-label {
+            width: 140px;
+            color: #8ca5ac;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .bar-track {
+            flex: 1;
+            background: #18222a;
+            border-radius: 10px;
+            height: 9px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, rgba(0, 163, 163, 0.45), rgba(0, 163, 163, 0.95));
+        }
+
+        .bar-fill.source-rbl {
+            background: linear-gradient(90deg, rgba(255, 90, 95, 0.45), rgba(255, 90, 95, 0.97));
+        }
+
+        .bar-fill.source-cub {
+            background: linear-gradient(90deg, rgba(0, 163, 163, 0.45), rgba(0, 163, 163, 0.95));
+        }
+
+        .bar-fill.source-hdfc {
+            background: linear-gradient(90deg, rgba(74, 127, 255, 0.45), rgba(74, 127, 255, 0.97));
+        }
+
+        .bar-value {
+            width: 40px;
+            text-align: right;
+            color: #d7eaee;
+            font-family: var(--retro-font);
+        }
+
+        .muted {
+            color: #6d8990;
+            font-size: 11px;
+        }
+
+        @media (max-width: 1300px) {
+            .kpi-grid,
+            .stat-strip,
+            .portfolio-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .report-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body class="crt grid-bg">
+    <div class="dashboard-grid">
+        <div class="nav-panel">
+            <div class="nav-item">MACRO ANALYTICS</div>
+        </div>
+
+        <div class="content-panel">
+            <div class="page-head">
+                <div>
+                    <h2 style="margin:0;">MACRO ANALYTICS</h2>
+                    <p class="subtitle">Clear source-wise reports using each card's own uploaded fields.</p>
+                </div>
+                <div id="generatedAt" style="font-size:10px;color:#6d8990;">UPDATED: -</div>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Leads</div>
+                    <div class="kpi-value" id="kTotalLeads">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Calls</div>
+                    <div class="kpi-value" id="kTotalCalls">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Matched Calls</div>
+                    <div class="kpi-value" id="kMatchedCalls">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Legacy/Orphan Calls</div>
+                    <div class="kpi-value" id="kOrphanCalls">0</div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">Portfolio Snapshot</div>
+                <div class="portfolio-grid">
+                    <div class="source-chip rbl"><span>RBL Leads</span><b id="pRBL" class="source-rbl-text">0</b></div>
+                    <div class="source-chip cub"><span>CUB Leads</span><b id="pCUB" class="source-cub-text">0</b></div>
+                    <div class="source-chip hdfc"><span>HDFC Leads</span><b id="pHDFC" class="source-hdfc-text">0</b></div>
+                </div>
+            </div>
+
+            <div class="panel" id="cardReportPanel" data-source="RBL">
+                <div class="panel-title">Card Reports</div>
+                <div class="switch-row" id="sourceSwitch">
+                    <button class="source-btn" data-source="RBL">RBL</button>
+                    <button class="source-btn" data-source="CUB">CUB</button>
+                    <button class="source-btn" data-source="HDFC">HDFC</button>
+                </div>
+
+                <div class="stat-strip">
+                    <div class="mini"><div class="mini-label">Leads In Card</div><div class="mini-value" id="sLeads">0</div></div>
+                    <div class="mini"><div class="mini-label">Matched Calls</div><div class="mini-value" id="sCalls">0</div></div>
+                    <div class="mini"><div class="mini-label">Connected Rate</div><div class="mini-value" id="sConnect">0%</div></div>
+                    <div class="mini"><div class="mini-label">Top App Status</div><div class="mini-value" id="sTopStatus">-</div></div>
+                </div>
+
+                <div class="report-grid" id="reportGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function logout() {
+            localStorage.removeItem('lumon_user');
+            window.location.href = 'index.html';
+        }
+
+        const SOURCE_DEFS = {
+            RBL: {
+                title: 'RBL Co-branded Credit Card',
+                fields: [
+                    { id: 'rblIncome', label: 'Income Group', path: ['rbl', 'income'] },
+                    { id: 'rblScore', label: 'Credit Score Group', path: ['rbl', 'score'] },
+                    { id: 'rblCampaign', label: 'Campaign', path: ['rbl', 'campaigns'] },
+                    { id: 'rblApp', label: 'Application Status', path: ['rbl', 'appStatus'] }
+                ]
+            },
+            CUB: {
+                title: 'CUB Co-branded Credit Card',
+                fields: [
+                    { id: 'cubPartner', label: 'Partnership Type', path: ['cub', 'partnership'] },
+                    { id: 'cubApp', label: 'Application Status', path: ['cub', 'appStatus'] }
+                ]
+            },
+            HDFC: {
+                title: 'HDFC Partner Feed',
+                fields: [
+                    { id: 'hdfcType', label: 'Customer Type', path: ['hdfc', 'custType'] },
+                    { id: 'hdfcSource', label: 'LC2 Source Code', path: ['hdfc', 'sourceCode'] },
+                    { id: 'hdfcProduct', label: 'Product', path: ['hdfc', 'product'] },
+                    { id: 'hdfcCampaign', label: 'Campaign', path: ['hdfc', 'campaigns'] },
+                    { id: 'hdfcApp', label: 'Application Status', path: ['hdfc', 'appStatus'] }
+                ]
+            }
+        };
+
+        let analyticsData = null;
+        let activeSource = 'RBL';
+
+        function readPath(obj, path) {
+            return path.reduce((acc, key) => (acc && acc[key] !== undefined ? acc[key] : null), obj);
+        }
+
+        function toTopLabel(obj) {
+            if (!obj || Object.keys(obj).length === 0) return '-';
+            const top = Object.entries(obj).sort((a, b) => b[1] - a[1])[0];
+            return top ? top[0] : '-';
+        }
+
+        function connectRateFromDisposition(map, total) {
+            if (!total) return 0;
+            const unreachable = map && map.UNREACHABLE ? map.UNREACHABLE : 0;
+            const connected = Math.max(total - unreachable, 0);
+            return Math.round((connected / total) * 100);
+        }
+
+        function sourceClass(source) {
+            if (source === 'RBL') return 'source-rbl';
+            if (source === 'HDFC') return 'source-hdfc';
+            return 'source-cub';
+        }
+
+        function drawBars(obj, source) {
+            if (!obj || Object.keys(obj).length === 0) {
+                return '<div class="muted">No data available.</div>';
+            }
+            const entries = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 10);
+            const maxVal = Math.max(...entries.map(e => e[1])) || 1;
+            const fillClass = sourceClass(source);
+            return entries.map(([label, value]) => {
+                const pct = Math.round((value / maxVal) * 100);
+                const safe = (label === 'undefined' || label === 'null' || label === '') ? 'Unknown' : label;
+                return `
+                    <div class="bar-row">
+                        <div class="bar-label" title="${safe}">${safe}</div>
+                        <div class="bar-track"><div class="bar-fill ${fillClass}" style="width:${pct}%"></div></div>
+                        <div class="bar-value">${value}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderSource(source) {
+            activeSource = source;
+            const def = SOURCE_DEFS[source];
+            const bySource = analyticsData.bySource || {};
+            const leads = bySource[source] || 0;
+            const sourceCalls = (analyticsData.calls && analyticsData.calls.bySource && analyticsData.calls.bySource[source]) || 0;
+            const dispBySource = (analyticsData.calls && analyticsData.calls.bySourceDisposition && analyticsData.calls.bySourceDisposition[source]) || {};
+            const connectRate = connectRateFromDisposition(dispBySource, sourceCalls);
+            const topStatus = toTopLabel(readPath(analyticsData, [source.toLowerCase(), 'appStatus']) || {});
+
+            document.getElementById('sLeads').textContent = leads;
+            document.getElementById('sCalls').textContent = sourceCalls;
+            document.getElementById('sConnect').textContent = `${connectRate}%`;
+            document.getElementById('sTopStatus').textContent = topStatus;
+            document.getElementById('cardReportPanel').setAttribute('data-source', source);
+
+            const reportGrid = document.getElementById('reportGrid');
+            const sections = [];
+
+            sections.push(`
+                <div class="chart-box">
+                    <div class="chart-title">${def.title}</div>
+                    <div class="muted">These charts only use uploaded fields available for ${source} leads.</div>
+                </div>
+            `);
+
+            sections.push(`
+                <div class="chart-box">
+                    <div class="chart-title">${source} Call Disposition Mix</div>
+                    ${drawBars(dispBySource, source)}
+                </div>
+            `);
+
+            def.fields.forEach(field => {
+                const payload = readPath(analyticsData, field.path) || {};
+                sections.push(`
+                    <div class="chart-box">
+                        <div class="chart-title">${field.label}</div>
+                        ${drawBars(payload, source)}
+                    </div>
+                `);
+            });
+
+            reportGrid.innerHTML = sections.join('');
+
+            document.querySelectorAll('.source-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.source === source);
+            });
+        }
+
+        async function loadAnalytics() {
+            const res = await fetch('/api/analytics');
+            analyticsData = await res.json();
+
+            document.getElementById('generatedAt').textContent = `UPDATED: ${new Date(analyticsData.generatedAt || Date.now()).toLocaleString()}`;
+            document.getElementById('kTotalLeads').textContent = analyticsData.total || 0;
+            document.getElementById('kTotalCalls').textContent = analyticsData.calls ? analyticsData.calls.total || 0 : 0;
+            document.getElementById('kMatchedCalls').textContent = analyticsData.calls ? analyticsData.calls.matchedTotal || 0 : 0;
+            document.getElementById('kOrphanCalls').textContent = analyticsData.calls ? analyticsData.calls.orphanTotal || 0 : 0;
+
+            document.getElementById('pRBL').textContent = analyticsData.bySource ? analyticsData.bySource.RBL || 0 : 0;
+            document.getElementById('pCUB').textContent = analyticsData.bySource ? analyticsData.bySource.CUB || 0 : 0;
+            document.getElementById('pHDFC').textContent = analyticsData.bySource ? analyticsData.bySource.HDFC || 0 : 0;
+
+            const preferred = ['RBL', 'CUB', 'HDFC'].find(s => (analyticsData.bySource && analyticsData.bySource[s] > 0)) || 'RBL';
+            renderSource(preferred);
+        }
+
+        document.getElementById('sourceSwitch').addEventListener('click', (event) => {
+            const btn = event.target.closest('.source-btn');
+            if (!btn || !analyticsData) return;
+            renderSource(btn.dataset.source);
+        });
+
+        loadAnalytics().catch((err) => {
+            console.error('Analytics Load Error', err);
+            document.getElementById('reportGrid').innerHTML = '<div class="muted">Failed to load analytics.</div>';
+        });
+    </script>
+    <script src='js/focus-nav.js'></script>
+</body>
+
+</html>

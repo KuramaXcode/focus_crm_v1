@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Control - FOCUS CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        .dashboard-grid { display:grid; grid-template-columns:250px 1fr; height:100vh; }
+        .content-panel { padding:32px; overflow-y:auto; }
+        .section-title { margin:0 0 14px 0; }
+        .card { background:var(--lumon-panel); border:1px solid rgba(255,255,255,0.08); padding:16px; border-radius:6px; }
+        .form-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin-bottom:12px; }
+        .field-wrap { display:flex; flex-direction:column; gap:6px; }
+        .field-wrap label { font-size:10px; color:#8fb3bb; text-transform:uppercase; letter-spacing:0.8px; }
+        .hint { font-size:11px; color:#8fa9af; }
+        .btn { border:1px solid #2a3943; background:#121b21; color:#cfe; padding:9px 12px; cursor:pointer; font-size:11px; text-transform:uppercase; }
+        .btn:hover { border-color: var(--lumon-teal); color: var(--lumon-teal); }
+        table { width:100%; border-collapse:collapse; font-size:12px; }
+        th, td { border-bottom:1px solid #1f2b33; padding:10px 8px; text-align:left; }
+        th { color:var(--lumon-teal); font-size:11px; letter-spacing:0.6px; text-transform:uppercase; }
+        .tag { display:inline-block; margin-right:6px; margin-bottom:4px; padding:3px 7px; border:1px solid rgba(0,163,163,0.35); border-radius:12px; font-size:10px; color:#bdf5f5; }
+    </style>
+</head>
+<body class="crt grid-bg">
+<div class="dashboard-grid">
+    <div class="nav-panel">
+        <h3 style="color: var(--lumon-teal); text-align: center; margin-bottom: 40px;">SUPERVISOR</h3>
+        <div class="nav-item mixed-nav" onclick="window.location.href='dashboard.html'">OVERVIEW</div>
+        <div class="nav-item mixed-nav" onclick="window.location.href='queue_view.html'">QUEUE VIEW</div>
+        <div class="nav-item mixed-nav" onclick="window.location.href='companies.html'">COMPANIES</div>
+        <div class="nav-item active">USER CONTROL</div>
+        <div class="nav-item mixed-nav" onclick="window.location.href='campaigns.html'">CAMPAIGN CONTROL</div>
+        <div class="nav-item mixed-nav" onclick="window.location.href='analytics.html'">MACRO ANALYTICS</div>
+        <div class="nav-item" style="color: var(--lumon-red); margin-top: auto;" onclick="logout()">LOGOUT</div>
+    </div>
+    <div class="content-panel">
+        <h2 class="section-title">USER CONTROL</h2>
+
+        <div class="card">
+            <div style="font-size:13px;color:#cde;margin-bottom:12px;">Add User</div>
+            <div class="form-grid">
+                <div class="field-wrap">
+                    <label for="username">Username</label>
+                    <input id="username" placeholder="e.g. agent2" />
+                </div>
+                <div class="field-wrap">
+                    <label for="password">Password</label>
+                    <input id="password" placeholder="Temporary password" />
+                </div>
+                <div class="field-wrap">
+                    <label for="role">Role</label>
+                    <select id="role">
+                        <option value="agent">agent</option>
+                        <option value="admin">admin</option>
+                    </select>
+                </div>
+                <div class="field-wrap">
+                    <label for="campaigns">Queues (Multi-select)</label>
+                    <select id="campaigns" multiple size="3">
+                        <option value="RBL">RBL</option>
+                        <option value="HDFC">HDFC</option>
+                        <option value="CUB">CUB</option>
+                    </select>
+                </div>
+                <div class="field-wrap" style="justify-content:flex-end;">
+                    <label>&nbsp;</label>
+                    <button class="btn" onclick="createUser()">Create User</button>
+                </div>
+            </div>
+            <div class="hint">Tip: Hold Cmd (Mac) while clicking to select multiple queues.</div>
+            <div id="msg" style="font-size:11px;color:#9ab; margin-top:10px;"></div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+            <div style="font-size:13px;color:#cde;margin-bottom:10px;">Existing Users</div>
+            <table>
+                <thead><tr><th>Username</th><th>Role</th><th>Assigned Queues</th></tr></thead>
+                <tbody id="rows"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script>
+    function logout(){ localStorage.removeItem('lumon_user'); window.location.href='index.html'; }
+
+    function getSelectedQueues() {
+        const select = document.getElementById('campaigns');
+        return Array.from(select.selectedOptions).map(opt => opt.value);
+    }
+
+    function renderQueues(campaigns) {
+        if (!campaigns || campaigns.length === 0) return '-';
+        return campaigns.map(c => `<span class="tag">${c}</span>`).join('');
+    }
+
+    async function loadUsers(){
+        const res = await fetch('/api/users');
+        const users = await res.json();
+        const rows = document.getElementById('rows');
+        rows.innerHTML = users.map(u=>`<tr><td>${u.username}</td><td>${u.role}</td><td>${renderQueues(u.campaigns || [])}</td></tr>`).join('');
+    }
+
+    async function createUser(){
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const role = document.getElementById('role').value;
+        const campaigns = getSelectedQueues();
+        const msg = document.getElementById('msg');
+        msg.textContent = '';
+
+        const res = await fetch('/api/users/create', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({username,password,role,campaigns})
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            msg.style.color = '#f88';
+            msg.textContent = data.error || 'Create failed';
+            return;
+        }
+
+        msg.style.color = '#8fe';
+        msg.textContent = 'User created.';
+        document.getElementById('username').value = '';
+        document.getElementById('password').value = '';
+        document.getElementById('role').value = 'agent';
+        Array.from(document.getElementById('campaigns').options).forEach(opt => { opt.selected = false; });
+        await loadUsers();
+    }
+
+    loadUsers();
+</script>
+<script src='js/focus-nav.js'></script>
+</body>
+</html>

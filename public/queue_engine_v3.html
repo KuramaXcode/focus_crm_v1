@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Queue Engine V3 - FOCUS CRM</title>
+  <link rel="stylesheet" href="css/lumon.css" />
+  <style>
+    .dashboard-grid { display:grid; grid-template-columns:250px 1fr; height:100vh; }
+    .content-panel { padding:24px; overflow-y:auto; background:#060b0f; }
+    .head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+    .head p { margin:6px 0 0 0; color:#8ea8b0; font-size:12px; }
+    .layout { display:grid; grid-template-columns:1.2fr 1fr; gap:12px; }
+    .card { background:#0d151b; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:14px; margin-bottom:12px; }
+    .card-title { font-size:12px; color:var(--lumon-teal); text-transform:uppercase; letter-spacing:0.8px; margin-bottom:10px; }
+    .hint { font-size:11px; color:#829ca4; }
+    .tabs { display:flex; gap:8px; margin-bottom:12px; }
+    .tab { border:1px solid rgba(255,255,255,0.2); background:#111b22; color:#bcd0d5; padding:8px 12px; border-radius:6px; cursor:pointer; font-size:11px; text-transform:uppercase; }
+    .tab.active { color:#fff; }
+    .tab[data-source='RBL'].active { border-color:var(--focus-source-rbl); color:var(--focus-source-rbl); }
+    .tab[data-source='CUB'].active { border-color:var(--focus-source-cub); color:var(--focus-source-cub); }
+    .tab[data-source='HDFC'].active { border-color:var(--focus-source-hdfc); color:var(--focus-source-hdfc); }
+
+    .simple-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+    .field { display:flex; flex-direction:column; gap:6px; }
+    .field label { font-size:10px; color:#91acb4; text-transform:uppercase; letter-spacing:0.7px; }
+
+    .choice-row { display:flex; gap:8px; flex-wrap:wrap; }
+    .choice { border:1px solid rgba(255,255,255,0.2); background:#111b22; color:#bdd0d5; padding:8px 12px; border-radius:6px; cursor:pointer; font-size:11px; }
+    .choice.active { border-color:var(--lumon-teal); color:var(--lumon-teal); }
+
+    .rank-list { border:1px solid rgba(255,255,255,0.08); border-radius:8px; overflow:hidden; }
+    .rank-row { display:grid; grid-template-columns:30px 1fr 90px 90px; gap:8px; align-items:center; padding:8px; border-bottom:1px solid rgba(255,255,255,0.06); background:#101920; }
+    .rank-row:last-child { border-bottom:none; }
+    .rank-num { color:#9bb6bd; font-size:10px; }
+    .rank-title { color:#e4f6f4; font-size:12px; }
+    .rank-actions { display:flex; gap:6px; }
+    .mini-btn { border:1px solid rgba(255,255,255,0.2); background:#142028; color:#b8d0d5; border-radius:4px; cursor:pointer; font-size:10px; padding:5px 8px; }
+
+    .btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .btn { background:#111c22; border:1px solid rgba(255,255,255,0.2); color:#d2ebea; padding:9px 12px; font-size:11px; text-transform:uppercase; border-radius:6px; cursor:pointer; }
+    .btn.primary { border-color:var(--lumon-teal); color:var(--lumon-teal); }
+
+    .flow { display:grid; gap:8px; }
+    .step { border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:10px; background:#101820; }
+    .step b { color:#d9efee; font-size:11px; }
+    .step span { display:block; color:#89a4ac; font-size:11px; margin-top:4px; }
+    .style-box { border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:10px; background:#101820; margin-top:10px; }
+    .style-box b { color:#d9efee; font-size:11px; }
+    .style-box span { display:block; color:#89a4ac; font-size:11px; margin-top:4px; }
+
+    .table-wrap { max-height:560px; overflow:auto; border:1px solid rgba(255,255,255,0.08); border-radius:8px; }
+    table { width:100%; border-collapse:collapse; font-size:11px; }
+    th, td { padding:8px; border-bottom:1px solid rgba(255,255,255,0.06); text-align:left; vertical-align:top; }
+    th { color:#9ec1c8; text-transform:uppercase; font-size:10px; letter-spacing:0.6px; background:#0f181f; position:sticky; top:0; }
+    .sub { color:#8ca7af; font-size:10px; }
+    .ok { color:#98d7c7; }
+    .no { color:#f0a2a8; }
+
+    @media (max-width: 1300px) { .layout { grid-template-columns:1fr; } .simple-grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body class="crt grid-bg">
+  <div class="dashboard-grid">
+    <div class="nav-panel"><div class="nav-item">QUEUE ENGINE V3</div></div>
+    <div class="content-panel">
+      <div class="head">
+        <div>
+          <h2 style="margin:0;">QUEUE ENGINE V3</h2>
+          <p>Simple mode for TL: set priorities in plain language, save, and run preview.</p>
+        </div>
+        <div id="lastUpdated" class="sub">Updated: -</div>
+      </div>
+
+      <div class="layout">
+        <div>
+          <div class="card">
+            <div class="card-title">1) Pick Card Queue</div>
+            <div class="tabs" id="sourceTabs">
+              <button class="tab active" data-source="RBL">RBL</button>
+              <button class="tab" data-source="CUB">CUB</button>
+              <button class="tab" data-source="HDFC">HDFC</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">2) Calling Rules</div>
+            <div class="simple-grid">
+              <div class="field">
+                <label>Not Picked: Max Calls Per Day</label>
+                <input id="dailyMax" type="number" min="1" max="10" />
+              </div>
+              <div class="field">
+                <label>Not Picked: Retry Gap (Hours)</label>
+                <input id="retryGapHours" type="number" min="1" max="24" />
+              </div>
+              <div class="field">
+                <label>Partner Companies: Lifetime Max Calls</label>
+                <input id="partnerLifetimeMax" type="number" min="1" max="50" />
+              </div>
+              <div class="field">
+                <label>Callback Default Deadline (Hours)</label>
+                <input id="callbackHours" type="number" min="1" max="72" />
+              </div>
+            </div>
+            <div class="hint">Non-partner companies are unlimited for lifetime not-picked attempts.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">3) Queue Style</div>
+            <div class="choice-row" id="presetRow">
+              <button class="choice" data-preset="fresh_first">Fresh Leads First</button>
+              <button class="choice" data-preset="balanced">Balanced</button>
+              <button class="choice" data-preset="sla_rescue">Urgent Recovery</button>
+            </div>
+            <div class="hint">Preset changes hidden technical weights behind simple business intent.</div>
+            <div class="style-box" id="styleExplain"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">4) Fresh Lead Status Order (Low to High)</div>
+            <div id="statusList" class="rank-list"></div>
+            <div class="btn-row">
+              <input id="newStatus" placeholder="Add new status" />
+              <button class="btn" onclick="addStatus()">Add</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="btn-row">
+              <button class="btn primary" onclick="saveAll()">Save Queue Rules</button>
+              <button class="btn" onclick="runPreview()">Run Preview</button>
+            </div>
+            <div id="msg" class="hint"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">How FOCUS Decides Next Lead</div>
+            <div class="flow" id="flowBox"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Preview</div>
+            <div class="hint" id="previewMeta">Source: RBL</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Lead</th><th>Application Status</th><th>Reason</th><th>Upload Date</th>
+                  </tr>
+                </thead>
+                <tbody id="previewRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_CFG = {
+      active: true,
+      global: { max_attempts_daily: 2, max_attempts_lifetime: 10, cooldown_minutes: 0, lock_ttl_minutes: 60, fairness_pool_size: 5 },
+      sources: {
+        RBL: { sla_hours: 24, app_status_scores: { 'RBL LOW INITIATED': 10, RBL_DATA_CAPTURED: 25, RBL_QDE_1_SUCCESS: 45, RBL_QDE_2_SUCCESS: 60, RBL_REDIRECTION_LINK_GENERATED: 80, RBL_VKYC_PENDING: 95, BLANK: 1 }, weights: { stage: 0.25, recency: 0.35, contactability: 0.2, campaign: 0.1, sla: 0.05, manual: 0.05 } },
+        CUB: { sla_hours: 24, app_status_scores: { INITIATED: 10, CUB_DATA_CAPTURED: 20, CUB_DEDUPE_CHECK_COMPLETED: 35, CUB_HUNTER_CHECK_COMPLETED: 50, CUB_CIF_CREATED: 65, CUB_BRE_COMPLETED: 80, CUB_AGREEMENT_SIGNED: 95, BLANK: 1 }, weights: { stage: 0.25, recency: 0.35, contactability: 0.2, campaign: 0.1, sla: 0.05, manual: 0.05 } },
+        HDFC: { sla_hours: 24, app_status_scores: { CURABLE: 20, 'DAP BLANK': 50, 'KYC PENDING': 95, BLANK: 1 }, weights: { stage: 0.2, recency: 0.35, contactability: 0.15, campaign: 0.1, sla: 0.15, manual: 0.05 } }
+      }
+    };
+
+    let cfg = null;
+    let source = 'RBL';
+    let statusOrder = [];
+    const API_BASES = (window.location.origin && window.location.origin.startsWith('http'))
+      ? ['', 'http://localhost:3000']
+      : ['http://localhost:3000'];
+
+    async function apiFetch(path, options) {
+      let lastError = null;
+      for (const base of API_BASES) {
+        try {
+          const res = await fetch(`${base}${path}`, options);
+          return res;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError || new Error('API unreachable');
+    }
+
+    function sortStatusMap(map) {
+      return Object.entries(map || {}).map(([status, score]) => ({ status, score: Number(score) || 1 })).sort((a,b)=>a.score-b.score);
+    }
+
+    function statusMapFromOrder(list) {
+      const out = {};
+      list.forEach((item, idx) => { out[item.status] = (idx + 1) * 10; });
+      return out;
+    }
+
+    function setPresetActive(preset) {
+      document.querySelectorAll('#presetRow .choice').forEach(btn => btn.classList.toggle('active', btn.dataset.preset === preset));
+      const box = document.getElementById('styleExplain');
+      const info = {
+        fresh_first: {
+          title: 'Fresh Leads First',
+          body: 'Best for new uploads. Latest leads are pushed first, while old pending leads wait.'
+        },
+        balanced: {
+          title: 'Balanced',
+          body: 'Mixes fresh leads and ongoing cases. Good default when team handles both new and old pipeline.'
+        },
+        sla_rescue: {
+          title: 'Urgent Recovery',
+          body: 'Pulls time-sensitive and overdue cases up first to avoid misses and delayed follow-ups.'
+        }
+      };
+      const item = info[preset] || info.balanced;
+      box.innerHTML = `<b>${item.title}</b><span>${item.body}</span>`;
+    }
+
+    function renderFlow() {
+      const g = cfg.global || {};
+      document.getElementById('flowBox').innerHTML = `
+        <div class="step"><b>1) Callable Check</b><span>Lead is skipped if blocked by \`cooldown_until\`, closed, or over attempt limits.</span></div>
+        <div class="step"><b>2) Fresh Leads First</b><span>Among fresh leads, latest upload comes first.</span></div>
+        <div class="step"><b>3) Status Priority</b><span>In same freshness bucket, this card's status order decides priority.</span></div>
+        <div class="step"><b>4) Action Deadlines</b><span>If \`next_action_at\` exists and lead is callable, earlier deadline comes first.</span></div>
+        <div class="step"><b>5) Attempt Policy</b><span>Not picked: daily ${g.max_attempts_daily || 2}, partner lifetime ${g.max_attempts_lifetime || 10}, retry gap from your setting.</span></div>
+      `;
+    }
+
+    function renderStatusList() {
+      const el = document.getElementById('statusList');
+      if (!statusOrder.length) {
+        el.innerHTML = '<div class="rank-row"><div class="rank-title">No status defined</div></div>';
+        return;
+      }
+      el.innerHTML = statusOrder.map((row, idx) => `
+        <div class="rank-row" data-i="${idx}">
+          <div class="rank-num">${idx + 1}</div>
+          <div class="rank-title">${row.status}</div>
+          <div class="rank-actions">
+            <button class="mini-btn" onclick="moveStatus(${idx}, -1)">Up</button>
+            <button class="mini-btn" onclick="moveStatus(${idx}, 1)">Down</button>
+          </div>
+          <button class="mini-btn" onclick="removeStatus(${idx})">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    function moveStatus(index, dir) {
+      const target = index + dir;
+      if (target < 0 || target >= statusOrder.length) return;
+      const tmp = statusOrder[index];
+      statusOrder[index] = statusOrder[target];
+      statusOrder[target] = tmp;
+      renderStatusList();
+    }
+
+    function removeStatus(index) {
+      statusOrder = statusOrder.filter((_, i) => i !== index);
+      renderStatusList();
+    }
+
+    function addStatus() {
+      const input = document.getElementById('newStatus');
+      const value = (input.value || '').trim().toUpperCase();
+      if (!value) return;
+      if (!statusOrder.some(s => s.status === value)) statusOrder.push({ status: value, score: (statusOrder.length + 1) * 10 });
+      input.value = '';
+      renderStatusList();
+    }
+
+    function bindSource() {
+      const src = (cfg.sources || {})[source] || {};
+      statusOrder = sortStatusMap(src.app_status_scores || { BLANK: 1 });
+      renderStatusList();
+      document.getElementById('previewMeta').textContent = `Source: ${source}`;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.source === source));
+    }
+
+    function bindGlobal() {
+      const g = cfg.global || {};
+      document.getElementById('dailyMax').value = g.max_attempts_daily ?? 2;
+      document.getElementById('retryGapHours').value = Math.max(1, Math.round((g.cooldown_minutes || 240) / 60));
+      document.getElementById('partnerLifetimeMax').value = g.max_attempts_lifetime ?? 10;
+      document.getElementById('callbackHours').value = ((cfg.sources || {})[source]?.sla_hours) || 24;
+      renderFlow();
+    }
+
+    function capture() {
+      if (!cfg.sources) cfg.sources = {};
+      if (!cfg.sources[source]) cfg.sources[source] = {};
+      cfg.global = {
+        ...(cfg.global || {}),
+        max_attempts_daily: Number(document.getElementById('dailyMax').value || 2),
+        max_attempts_lifetime: Number(document.getElementById('partnerLifetimeMax').value || 10),
+        cooldown_minutes: Number(document.getElementById('retryGapHours').value || 4) * 60,
+        lock_ttl_minutes: (cfg.global && cfg.global.lock_ttl_minutes) || 60,
+        fairness_pool_size: (cfg.global && cfg.global.fairness_pool_size) || 5
+      };
+      cfg.sources[source] = {
+        ...(cfg.sources[source] || {}),
+        sla_hours: Number(document.getElementById('callbackHours').value || 24),
+        app_status_scores: statusMapFromOrder(statusOrder),
+        weights: (cfg.sources[source] && cfg.sources[source].weights) || (DEFAULT_CFG.sources[source].weights)
+      };
+    }
+
+    async function applyPreset(preset) {
+      capture();
+      setPresetActive(preset);
+      const res = await apiFetch('/api/queue-engine-template', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source, template: preset })
+      });
+      const data = await res.json();
+      if (res.ok && data.config) {
+        cfg = data.config;
+        bindSource();
+        bindGlobal();
+        await runPreview();
+      } else {
+        document.getElementById('msg').textContent = data.error || 'Preset apply failed';
+      }
+    }
+
+    async function saveAll() {
+      capture();
+      const res = await apiFetch('/api/queue-engine-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cfg)
+      });
+      const data = await res.json();
+      const msg = document.getElementById('msg');
+      if (!res.ok) {
+        msg.style.color = '#ff9da3';
+        msg.textContent = data.error || 'Save failed';
+        return;
+      }
+      msg.style.color = '#9dd6c5';
+      msg.textContent = 'Queue rules saved.';
+      cfg = data.config;
+      bindSource();
+      bindGlobal();
+      await runPreview();
+    }
+
+    function showDate(value) {
+      if (!value) return '-';
+      const dt = new Date(value);
+      if (Number.isNaN(dt.getTime())) return String(value);
+      return dt.toLocaleString();
+    }
+
+    function explainRow(item) {
+      const leadCell = `${item.name || '-'}<div class='sub'>${item.phone || '-'}</div>`;
+      const appStatus = item.application_status || item.breakdown?.stage?.app_status || 'BLANK';
+      const uploadDate = showDate(item.upload_date || item.last_upload_date || item.app_updated_at || '');
+      if (!item.eligible) {
+        return `<tr><td>${leadCell}</td><td>${appStatus}</td><td class='sub'>${(item.exclusion_reasons || []).join('; ')}</td><td class='sub'>${uploadDate}</td></tr>`;
+      }
+      const b = item.breakdown || {};
+      const reason = `Callable | Freshness ${b.recency?.score ?? '-'}, Journey ${b.stage?.score ?? '-'}, Reachability ${b.contactability?.score ?? '-'}`;
+      return `<tr><td>${leadCell}</td><td>${appStatus}</td><td class='sub'>${reason}</td><td class='sub'>${uploadDate}</td></tr>`;
+    }
+
+    async function runPreview() {
+      capture();
+      const rows = document.getElementById('previewRows');
+      rows.innerHTML = '<tr><td colspan="4" class="sub">Loading preview...</td></tr>';
+      try {
+        const res = await apiFetch(`/api/queue-explain?source=${source}&agent_id=admin&limit=20`);
+        let data = {};
+        try {
+          data = await res.json();
+        } catch (_jsonErr) {
+          rows.innerHTML = '<tr><td colspan=\"4\" class=\"sub\">Preview failed: non-JSON response from server.</td></tr>';
+          return;
+        }
+        if (!res.ok) {
+          rows.innerHTML = `<tr><td colspan='4' class='sub'>${data.error || 'Preview failed'}</td></tr>`;
+          return;
+        }
+        const top = Array.isArray(data.top) ? data.top : [];
+        const excluded = Array.isArray(data.excluded) ? data.excluded : [];
+        const list = [ ...top.map(x => ({ ...x, eligible:true })), ...(excluded.slice(0, 8).map(x => ({ ...x, eligible:false }))) ];
+        rows.innerHTML = list.length ? list.map((x) => explainRow(x)).join('') : '<tr><td colspan=\"4\" class=\"sub\">No leads found.</td></tr>';
+        document.getElementById('previewMeta').textContent = `Source: ${source} | Callable: ${data.eligible_count || 0} | Blocked preview: ${data.excluded_count || 0}`;
+      } catch (err) {
+        rows.innerHTML = `<tr><td colspan=\"4\" class=\"sub\">Preview error: ${(err && err.message) ? err.message : 'Network issue'}</td></tr>`;
+      }
+    }
+
+    async function init() {
+      try {
+        const res = await apiFetch('/api/queue-engine-config');
+        cfg = res.ok ? await res.json() : JSON.parse(JSON.stringify(DEFAULT_CFG));
+      } catch (_e) {
+        cfg = JSON.parse(JSON.stringify(DEFAULT_CFG));
+      }
+      if (!cfg || typeof cfg !== 'object') cfg = JSON.parse(JSON.stringify(DEFAULT_CFG));
+      if (!cfg.global) cfg.global = { ...DEFAULT_CFG.global };
+      if (!cfg.sources) cfg.sources = { ...DEFAULT_CFG.sources };
+      bindSource();
+      bindGlobal();
+      setPresetActive('fresh_first');
+      document.getElementById('lastUpdated').textContent = `Updated: ${new Date().toLocaleString()}`;
+      await runPreview();
+    }
+
+    document.getElementById('sourceTabs').addEventListener('click', async (e) => {
+      const btn = e.target.closest('.tab');
+      if (!btn) return;
+      capture();
+      source = btn.dataset.source;
+      bindSource();
+      bindGlobal();
+      await runPreview();
+    });
+
+    document.getElementById('presetRow').addEventListener('click', async (e) => {
+      const btn = e.target.closest('.choice');
+      if (!btn) return;
+      await applyPreset(btn.dataset.preset);
+    });
+
+    init();
+  </script>
+  <script src="js/focus-nav.js"></script>
+</body>
+</html>

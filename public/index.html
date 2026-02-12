@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lumon Industries - Access</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        .login-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background: var(--lumon-dark);
+            position: relative;
+            z-index: 10;
+        }
+
+        .lumon-logo {
+            width: 100px;
+            height: 100px;
+            background: var(--lumon-teal);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            color: var(--lumon-white);
+            margin-bottom: 30px;
+            box-shadow: 0 0 20px rgba(0, 128, 128, 0.3);
+        }
+
+        .login-box {
+            width: 350px;
+            background: var(--lumon-panel);
+            padding: 50px;
+            border-radius: 8px;
+            border: 2px solid var(--lumon-teal);
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .step-container {
+            transition: all 0.3s;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .role-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: rgba(0, 128, 128, 0.1);
+            border: 1px solid var(--lumon-teal);
+            color: var(--lumon-text);
+            font-family: var(--ui-font);
+            font-size: 14px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .role-btn:hover {
+            background: var(--lumon-teal);
+            color: white;
+            transform: scale(1.02);
+        }
+
+        input {
+            width: 100%;
+            background: #111;
+            border: 1px solid #444;
+            padding: 12px;
+            color: #fff;
+            margin-bottom: 15px;
+            font-size: 16px;
+            /* Larger text */
+        }
+
+        input:focus {
+            border-color: var(--lumon-teal);
+            outline: none;
+        }
+
+        label {
+            font-size: 12px;
+            margin-bottom: 8px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .back-link {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.4);
+            cursor: pointer;
+            margin-top: 20px;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body class="crt grid-bg">
+
+    <div class="login-container">
+        <div class="lumon-logo">L</div>
+
+        <div class="login-box">
+
+            <!-- STEP 1: ROLE SELECTION -->
+            <div id="stepRole" class="step-container">
+                <h3 style="margin-top: 0; margin-bottom: 30px; letter-spacing: 2px;">SELECT ACCESS LEVEL</h3>
+
+                <button class="role-btn" onclick="selectRole('agent')">
+                    <strong>OPERATOR</strong><br>
+                    <span style="font-size: 10px; opacity: 0.7;">CALL AGENT / MDR</span>
+                </button>
+
+                <button class="role-btn" onclick="selectRole('admin')">
+                    <strong>SUPERVISOR</strong><br>
+                    <span style="font-size: 10px; opacity: 0.7;">MANAGEMENT / ADMIN</span>
+                </button>
+            </div>
+
+            <!-- STEP 2: CREDENTIALS -->
+            <div id="stepAuth" class="step-container hidden">
+                <h3 style="margin-top: 0; margin-bottom: 20px;" id="roleTitle">AUTHENTICATION</h3>
+
+                <form id="loginForm">
+                    <div style="text-align: left;">
+                        <label>USER ID</label>
+                        <input type="text" id="username" placeholder="Enter ID..." autocomplete="off">
+
+                        <label>PASSWORD</label>
+                        <input type="password" id="password" placeholder="••••••">
+                    </div>
+
+                    <button type="submit" class="role-btn"
+                        style="background: var(--lumon-teal); color: white; margin-top: 20px;">
+                        ENTER WORKSTATION
+                    </button>
+                </form>
+
+                <div class="back-link" onclick="resetLogin()">← Back to Role Selection</div>
+                <div id="errorMsg"
+                    style="color: var(--lumon-red); font-size: 12px; margin-top: 15px; min-height: 15px;"></div>
+            </div>
+
+        </div>
+        <div style="margin-top: 30px; font-size: 12px; opacity: 0.3;">LUMON INDUSTRIES © 2026</div>
+    </div>
+
+    <script>
+        let selectedRole = '';
+
+        function selectRole(role) {
+            selectedRole = role;
+            document.getElementById('stepRole').classList.add('hidden');
+            document.getElementById('stepAuth').classList.remove('hidden');
+
+            const title = role === 'admin' ? 'SUPERVISOR LOGIN' : 'OPERATOR LOGIN';
+            document.getElementById('roleTitle').textContent = title;
+        }
+
+        function resetLogin() {
+            document.getElementById('stepAuth').classList.add('hidden');
+            document.getElementById('stepRole').classList.remove('hidden');
+            document.getElementById('errorMsg').textContent = '';
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const u = document.getElementById('username').value.trim();
+            const p = document.getElementById('password').value;
+            const err = document.getElementById('errorMsg');
+            err.style.color = 'var(--lumon-red)';
+
+            if (!selectedRole) {
+                err.textContent = 'SELECT ACCESS LEVEL FIRST';
+                return;
+            }
+            if (!u || !p) {
+                err.textContent = 'ENTER USER ID AND PASSWORD';
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: u, password: p, role: selectedRole })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    if (data.user.role !== selectedRole && selectedRole !== 'admin') {
+                        err.textContent = 'INVALID ROLE FOR THIS USER';
+                        return;
+                    }
+
+                    localStorage.setItem('lumon_user', JSON.stringify(data.user));
+                    err.style.color = 'var(--lumon-teal)';
+                    err.textContent = 'ACCESS GRANTED. LOADING...';
+
+                    // Route based on role
+                    setTimeout(() => {
+                        if (data.user.role === 'admin') window.location.href = 'queue_view.html';
+                        else window.location.href = 'operator.html';
+                    }, 1000);
+                } else {
+                    err.style.color = 'var(--lumon-red)';
+                    err.textContent = data.message || 'ACCESS DENIED';
+                }
+            } catch (e) {
+                console.error(e);
+                err.style.color = 'var(--lumon-red)';
+                err.textContent = 'SERVER OFFLINE. START APP ON PORT 3000.';
+            }
+        });
+    </script>
+</body>
+
+</html>

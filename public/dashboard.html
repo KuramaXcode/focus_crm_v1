@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supervisor Dashboard - Lite CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            height: 100vh;
+        }
+
+        .nav-panel {
+            background: #111;
+            border-right: 2px solid var(--lumon-teal);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .nav-item {
+            padding: 15px;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            border-bottom: 1px solid #222;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: rgba(0, 128, 128, 0.1);
+            color: var(--lumon-teal);
+            border-left: 4px solid var(--lumon-teal);
+        }
+
+        .content-panel {
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .trend-card {
+            margin-bottom: 18px;
+        }
+
+        .trend-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 8px;
+            gap: 10px;
+        }
+
+        .trend-title {
+            font-size: 12px;
+            color: rgba(255,255,255,0.72);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .trend-meta {
+            font-size: 10px;
+            color: #7c919a;
+        }
+
+        .trend-chart-wrap {
+            height: 260px;
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 4px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0));
+            position: relative;
+            overflow: hidden;
+        }
+
+        .trend-scroll {
+            height: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+
+        .trend-chart-wrap svg {
+            height: 100%;
+            display: block;
+        }
+
+        .trend-dates {
+            position: relative;
+            height: 56px;
+            margin-top: -48px;
+            pointer-events: none;
+        }
+
+        .trend-date {
+            position: absolute;
+            top: 10px;
+            font-size: 9px;
+            color: #7f97a1;
+            transform: translateX(-50%) rotate(45deg);
+            transform-origin: center;
+            white-space: nowrap;
+            letter-spacing: 0.2px;
+        }
+
+        .trend-legend {
+            display: flex;
+            gap: 14px;
+            margin-top: 10px;
+            font-size: 11px;
+            color: #cfe2e8;
+        }
+
+        .pipeline-card {
+            margin-bottom: 22px;
+        }
+
+        .pipeline-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 12px;
+            gap: 12px;
+        }
+
+        .pipeline-title {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.72);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .pipeline-meta {
+            font-size: 10px;
+            color: #7c919a;
+        }
+
+        .pipeline-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .pipeline-source-card {
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
+            border-radius: 4px;
+            padding: 12px;
+            min-height: 210px;
+        }
+
+        .pipeline-source-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 10px;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .pipeline-source-name {
+            color: #dbe8ed;
+            font-weight: 600;
+        }
+
+        .pipeline-source-total {
+            color: #9fb5be;
+            font-size: 11px;
+        }
+
+        .pipeline-stage-row {
+            display: grid;
+            grid-template-columns: 108px 1fr 42px;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 10px;
+        }
+
+        .pipeline-stage-label {
+            color: #8fa6af;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .pipeline-stage-track {
+            height: 8px;
+            border-radius: 6px;
+            background: rgba(16, 41, 50, 0.9);
+            overflow: hidden;
+        }
+
+        .pipeline-stage-fill {
+            height: 100%;
+            border-radius: 6px;
+        }
+
+        .pipeline-stage-value {
+            color: #d4e5eb;
+            text-align: right;
+            font-family: var(--retro-font);
+        }
+
+        @media (max-width: 1200px) {
+            .pipeline-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .legend-swatch {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .stat-card {
+            background: var(--lumon-panel);
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+        }
+
+        .stat-value {
+            font-size: 30px;
+            color: var(--lumon-white);
+            margin-top: 10px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 10px;
+        }
+
+        .mini-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 11px;
+        }
+
+        .mini-label {
+            width: 170px;
+            color: #8aa;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding-right: 10px;
+        }
+
+        .mini-track {
+            flex: 1;
+            background: #132028;
+            height: 8px;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .mini-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #0d7f7f, #00a3a3);
+        }
+
+        .mini-value {
+            width: 44px;
+            text-align: right;
+            color: #dbe;
+            padding-left: 8px;
+            font-family: var(--retro-font);
+        }
+
+        h2 {
+            border-bottom: 2px solid var(--lumon-teal);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body class="crt grid-bg">
+    <div class="dashboard-grid">
+        <div class="nav-panel">
+            <h3 style="color: var(--lumon-teal); text-align: center; margin-bottom: 40px;">SUPERVISOR</h3>
+            <div class="nav-item mixed-nav" onclick="window.location.href='queue.html'">AGENT WORKSTATION</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='queue_view.html'">QUEUE VIEW</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='companies.html'">COMPANIES</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='user_control.html'">USER CONTROL</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='campaigns.html'">CAMPAIGN CONTROL</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='priority.html'">PRIORITY ENGINE</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='conversion.html'">CONVERSION LOGIC</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='calls.html'">CALL INTELLIGENCE</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='call_analytics.html'">TEAM PERFORMANCE</div>
+            <div class="nav-item active">OVERVIEW</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='analytics.html'">MACRO ANALYTICS</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='leads.html'">RAW DATA EXPLORER</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='customers.html'">UNIFIED CUSTOMERS</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='upload.html'">DATA INGESTION</div>
+            <div class="nav-item" style="color: var(--lumon-red); margin-top: auto;" onclick="logout()">LOGOUT</div>
+        </div>
+
+        <div class="content-panel">
+            <h2>OVERVIEW</h2>
+
+            <div class="stat-card trend-card">
+                <div class="trend-head">
+                    <div class="trend-title">Leads Received Trend (Jan Onward)</div>
+                    <div class="trend-meta" id="trendMeta">Loading trend...</div>
+                </div>
+                <div class="trend-chart-wrap" id="trendChartWrap">
+                    <div class="trend-scroll" id="trendScroll">
+                        <svg id="trendSvg" viewBox="0 0 1000 260" preserveAspectRatio="none"></svg>
+                        <div id="trendDates" class="trend-dates"></div>
+                    </div>
+                </div>
+                <div class="trend-legend">
+                    <span class="legend-item"><span class="legend-swatch" style="background:var(--focus-source-rbl);"></span>RBL</span>
+                    <span class="legend-item"><span class="legend-swatch" style="background:var(--focus-source-cub);"></span>CUB</span>
+                    <span class="legend-item"><span class="legend-swatch" style="background:var(--focus-source-hdfc);"></span>HDFC</span>
+                </div>
+            </div>
+
+            <div class="stat-card pipeline-card">
+                <div class="pipeline-head">
+                    <div class="pipeline-title">Live Pipeline by Current Stage</div>
+                    <div class="pipeline-meta" id="pipelineMeta">Loading pipeline...</div>
+                </div>
+                <div class="pipeline-grid" id="pipelineGrid"></div>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="stat-card">
+                    <div style="font-size: 11px; color: rgba(255,255,255,0.55);">TOTAL LEADS</div>
+                    <div class="stat-value" id="statTotal">0</div>
+                </div>
+                <div class="stat-card">
+                    <div style="font-size: 11px; color: rgba(255,255,255,0.55);">TOTAL CALLS</div>
+                    <div class="stat-value" id="statCalls">0</div>
+                </div>
+                <div class="stat-card">
+                    <div style="font-size: 11px; color: rgba(255,255,255,0.55);">LEAD-MATCHED CALLS</div>
+                    <div class="stat-value" id="statMatchedCalls">0</div>
+                </div>
+                <div class="stat-card">
+                    <div style="font-size: 11px; color: rgba(255,255,255,0.55);">LEGACY / ORPHAN CALLS</div>
+                    <div class="stat-value" id="statOrphanCalls">0</div>
+                </div>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="stat-card">
+                    <div style="font-size: 11px; color: rgba(255,255,255,0.55);">RBL LEADS</div>
+                    <div class="stat-value" id="statRbl">0</div>
+                </div>
+                <div class="stat-card">
+                    <div style="font-size: 11px; color: rgba(255,255,255,0.55);">CUB LEADS</div>
+                    <div class="stat-value" id="statCub">0</div>
+                </div>
+                <div class="stat-card">
+                    <div style="font-size: 11px; color: rgba(255,255,255,0.55);">HDFC LEADS</div>
+                    <div class="stat-value" id="statHdfc">0</div>
+                </div>
+                <div class="stat-card">
+                    <div style="font-size: 11px; color: rgba(255,255,255,0.55);">MATCHED CONNECT RATE</div>
+                    <div class="stat-value" id="statMatchedConnectRate">0%</div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="stat-card">
+                    <div style="font-size: 12px; color: rgba(255,255,255,0.6); margin-bottom: 12px;">TOP DISPOSITIONS</div>
+                    <div id="topDisp"></div>
+                </div>
+                <div class="stat-card">
+                    <div style="font-size: 12px; color: rgba(255,255,255,0.6); margin-bottom: 12px;">TOP APPLICATION STATUS</div>
+                    <div id="topApp"></div>
+                </div>
+            </div>
+
+            <h2 style="margin-top: 34px;">RECENT INGESTION LOGS</h2>
+            <div class="stat-card" style="min-height: 200px;">
+                <div id="ingestionLog" style="font-size: 11px; color: #999; line-height: 1.6;">Loading...</div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function logout() {
+            localStorage.removeItem('lumon_user');
+            window.location.href = 'index.html';
+        }
+
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/stats');
+                const data = await res.json();
+
+                document.getElementById('statTotal').textContent = data.total;
+                document.getElementById('statCalls').textContent = data.callsTotal || 0;
+                document.getElementById('statMatchedCalls').textContent = data.callsMatched || 0;
+                document.getElementById('statOrphanCalls').textContent = data.callsOrphan || 0;
+                document.getElementById('statRbl').textContent = (data.bySource && data.bySource.RBL) || 0;
+                document.getElementById('statCub').textContent = (data.bySource && data.bySource.CUB) || 0;
+                document.getElementById('statHdfc').textContent = (data.bySource && data.bySource.HDFC) || 0;
+                document.getElementById('statMatchedConnectRate').textContent = `${data.connectedRateMatched || 0}%`;
+
+                renderMiniBars('topDisp', data.topDisposition || []);
+                renderMiniBars('topApp', data.topAppStatus || []);
+            } catch (e) {
+                console.error("Stats Load Error", e);
+            }
+        }
+
+        function buildLinePath(points, key, width, height, padX, padYTop, padYBottom, maxY) {
+            if (!points.length) return '';
+            const usableW = width - padX * 2;
+            const usableH = height - padYTop - padYBottom;
+            const step = points.length > 1 ? usableW / (points.length - 1) : 0;
+            let path = '';
+            points.forEach((point, idx) => {
+                const x = padX + (idx * step);
+                const val = Number(point[key] || 0);
+                const y = padYTop + (usableH - ((val / maxY) * usableH));
+                path += `${idx === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)} `;
+            });
+            return path.trim();
+        }
+
+        function toDateKey(date) {
+            const yyyy = date.getFullYear();
+            const mm = String(date.getMonth() + 1).padStart(2, '0');
+            const dd = String(date.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function parseAnyDate(raw) {
+            if (!raw) return null;
+            const s = String(raw).trim();
+            if (!s) return null;
+
+            // DD-MM-YYYY [HH:MM[:SS]]
+            let m = s.match(/^(\d{2})-(\d{2})-(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+            if (m) {
+                const d = new Date(
+                    Number(m[3]),
+                    Number(m[2]) - 1,
+                    Number(m[1]),
+                    Number(m[4] || 0),
+                    Number(m[5] || 0),
+                    Number(m[6] || 0)
+                );
+                if (!Number.isNaN(d.getTime())) return d;
+            }
+
+            // DD/MM/YYYY [HH:MM[:SS]]
+            m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+            if (m) {
+                const d = new Date(
+                    Number(m[3]),
+                    Number(m[2]) - 1,
+                    Number(m[1]),
+                    Number(m[4] || 0),
+                    Number(m[5] || 0),
+                    Number(m[6] || 0)
+                );
+                if (!Number.isNaN(d.getTime())) return d;
+            }
+
+            // YYYY-MM-DD [HH:MM[:SS]]
+            m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+            if (m) {
+                const d = new Date(
+                    Number(m[1]),
+                    Number(m[2]) - 1,
+                    Number(m[3]),
+                    Number(m[4] || 0),
+                    Number(m[5] || 0),
+                    Number(m[6] || 0)
+                );
+                if (!Number.isNaN(d.getTime())) return d;
+            }
+
+            // Final fallback
+            const direct = new Date(s);
+            if (!Number.isNaN(direct.getTime())) return direct;
+            return null;
+        }
+
+        function buildTrendFromLeads(leads) {
+            const byDay = {};
+            let minTs = Number.POSITIVE_INFINITY;
+            let maxTs = 0;
+            (leads || []).forEach(lead => {
+                const source = String(lead.source || '').toUpperCase();
+                if (!['RBL', 'HDFC', 'CUB'].includes(source)) return;
+                const d = parseAnyDate(
+                    lead.upload_date || lead.last_upload_date || lead.app_updated_at || lead.created_at || lead.uploaded_at
+                );
+                if (!d) return;
+                const ts = d.getTime();
+                if (ts < minTs) minTs = ts;
+                if (ts > maxTs) maxTs = ts;
+                const key = toDateKey(d);
+                if (!byDay[key]) byDay[key] = { date: key, RBL: 0, HDFC: 0, CUB: 0, total: 0 };
+                byDay[key][source] += 1;
+                byDay[key].total += 1;
+            });
+
+            if (!Number.isFinite(minTs) || maxTs <= 0) {
+                return { range: null, points: [], totals: { RBL: 0, HDFC: 0, CUB: 0, overall: 0 } };
+            }
+
+            const minDate = new Date(minTs);
+            const start = new Date(minDate.getFullYear(), 0, 1, 0, 0, 0, 0);
+            const end = new Date(maxTs);
+            end.setHours(0, 0, 0, 0);
+
+            const points = [];
+            const totals = { RBL: 0, HDFC: 0, CUB: 0, overall: 0 };
+            for (let d = new Date(start); d.getTime() <= end.getTime(); d.setDate(d.getDate() + 1)) {
+                const key = toDateKey(d);
+                const row = byDay[key] || { date: key, RBL: 0, HDFC: 0, CUB: 0, total: 0 };
+                points.push(row);
+                totals.RBL += row.RBL;
+                totals.HDFC += row.HDFC;
+                totals.CUB += row.CUB;
+                totals.overall += row.total;
+            }
+
+            return { range: { start: toDateKey(start), end: toDateKey(end) }, points, totals };
+        }
+
+        function renderTrend(data, metaSuffix = '') {
+            const points = data.points || [];
+            const svg = document.getElementById('trendSvg');
+            const meta = document.getElementById('trendMeta');
+            const trendDates = document.getElementById('trendDates');
+
+            if (!points.length) {
+                svg.innerHTML = `<text x="50%" y="50%" fill="#657c86" font-size="12" text-anchor="middle" dominant-baseline="middle">No trend data yet</text>`;
+                trendDates.innerHTML = '';
+                meta.textContent = 'No lead dates available';
+                return;
+            }
+
+            const padX = 34;
+            const padYTop = 20;
+            const padYBottom = 72;
+            const dayStep = 26;
+            const width = Math.max(1000, padX * 2 + Math.max(0, points.length - 1) * dayStep);
+            const height = 260;
+            const maxY = Math.max(
+                1,
+                ...points.map(p => Math.max(Number(p.RBL || 0), Number(p.CUB || 0), Number(p.HDFC || 0)))
+            );
+
+            const gridLines = 4;
+            const grid = Array.from({ length: gridLines + 1 }).map((_, idx) => {
+                const y = padYTop + ((height - padYTop - padYBottom) * idx / gridLines);
+                return `<line x1="${padX}" y1="${y}" x2="${width - padX}" y2="${y}" stroke="rgba(184,220,229,0.12)" stroke-width="1" />`;
+            }).join('');
+
+            const rblPath = buildLinePath(points, 'RBL', width, height, padX, padYTop, padYBottom, maxY);
+            const cubPath = buildLinePath(points, 'CUB', width, height, padX, padYTop, padYBottom, maxY);
+            const hdfcPath = buildLinePath(points, 'HDFC', width, height, padX, padYTop, padYBottom, maxY);
+            const colors = {
+                RBL: '#ff5a5f',
+                CUB: '#00a3a3',
+                HDFC: '#4a7fff'
+            };
+            const endPoint = (seriesKey) => {
+                const last = points[points.length - 1];
+                if (!last) return '';
+                const usableW = width - padX * 2;
+                const usableH = height - padYTop - padYBottom;
+                const x = padX + usableW;
+                const val = Number(last[seriesKey] || 0);
+                const y = padYTop + (usableH - ((val / maxY) * usableH));
+                return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="2.8" fill="${colors[seriesKey]}" />`;
+            };
+
+            const startLabel = data.range && data.range.start ? data.range.start : points[0].date;
+            const endLabel = data.range && data.range.end ? data.range.end : points[points.length - 1].date;
+
+            svg.style.width = `${width}px`;
+            trendDates.style.width = `${width}px`;
+            trendDates.innerHTML = points.map((point, idx) => {
+                const x = padX + (idx * dayStep);
+                return `<span class="trend-date" style="left:${x}px;">${point.date || ''}</span>`;
+            }).join('');
+
+            svg.innerHTML = `
+                ${grid}
+                <path d="${rblPath}" fill="none" stroke="${colors.RBL}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="${cubPath}" fill="none" stroke="${colors.CUB}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="${hdfcPath}" fill="none" stroke="${colors.HDFC}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+                ${endPoint('RBL')}
+                ${endPoint('CUB')}
+                ${endPoint('HDFC')}
+                <text x="${padX}" y="${height - 56}" fill="#8aa6af" font-size="10">${startLabel}</text>
+                <text x="${width - padX}" y="${height - 56}" fill="#8aa6af" font-size="10" text-anchor="end">${endLabel}</text>
+            `;
+
+            meta.textContent = `${startLabel} to ${endLabel} | RBL ${data.totals.RBL} | CUB ${data.totals.CUB} | HDFC ${data.totals.HDFC}${metaSuffix}`;
+        }
+
+        async function loadLeadsTrend() {
+            try {
+                const res = await fetch('/api/leads-trend');
+                if (!res.ok) throw new Error(`trend endpoint unavailable (${res.status})`);
+                const data = await res.json();
+                renderTrend(data);
+            } catch (e) {
+                console.warn('Trend endpoint failed, using leads fallback', e);
+                try {
+                    const leadsRes = await fetch('/api/leads');
+                    const leads = await leadsRes.json();
+                    const derived = buildTrendFromLeads(Array.isArray(leads) ? leads : []);
+                    renderTrend(derived, ' | fallback');
+                } catch (fallbackError) {
+                    console.error('Trend fallback failed', fallbackError);
+                    document.getElementById('trendMeta').textContent = 'Trend load failed';
+                }
+            }
+        }
+
+        function normalizeStage(stage) {
+            const s = String(stage || '').trim().toUpperCase();
+            return s || 'NEW';
+        }
+
+        function renderPipeline(leads) {
+            const pipelineGrid = document.getElementById('pipelineGrid');
+            const pipelineMeta = document.getElementById('pipelineMeta');
+            const sourceColors = {
+                RBL: 'var(--focus-source-rbl)',
+                HDFC: 'var(--focus-source-hdfc)',
+                CUB: 'var(--focus-source-cub)'
+            };
+            const stageOrder = [
+                'NEW',
+                'FOLLOW_UP',
+                'CALLBACK',
+                'S1',
+                'S2',
+                'S3',
+                'NOT_REACHABLE',
+                'NOT_INTERESTED',
+                'REJECTED',
+                'CLOSED'
+            ];
+
+            const bySource = { RBL: {}, HDFC: {}, CUB: {} };
+            const sourceTotals = { RBL: 0, HDFC: 0, CUB: 0 };
+            let totalLeads = 0;
+
+            (leads || []).forEach(lead => {
+                const source = String(lead.source || '').toUpperCase();
+                if (!bySource[source]) return;
+                const stage = normalizeStage(lead.current_status || lead.normalized_status || 'NEW');
+                bySource[source][stage] = (bySource[source][stage] || 0) + 1;
+                sourceTotals[source] += 1;
+                totalLeads += 1;
+            });
+
+            const renderSource = (source) => {
+                const counts = bySource[source];
+                const total = sourceTotals[source];
+                if (!total) {
+                    return `
+                        <div class="pipeline-source-card">
+                            <div class="pipeline-source-head">
+                                <span class="pipeline-source-name">${source}</span>
+                                <span class="pipeline-source-total">0 leads</span>
+                            </div>
+                            <div style="font-size:11px;color:#748b95;">No leads available.</div>
+                        </div>
+                    `;
+                }
+
+                const dynamicStages = Object.keys(counts).filter(s => !stageOrder.includes(s)).sort((a, b) => counts[b] - counts[a]);
+                const orderedStages = [...stageOrder, ...dynamicStages].filter(s => (counts[s] || 0) > 0);
+                const rows = orderedStages.map(stage => {
+                    const value = counts[stage];
+                    const pct = Math.max(2, Math.round((value / total) * 100));
+                    return `
+                        <div class="pipeline-stage-row">
+                            <div class="pipeline-stage-label" title="${stage}">${stage.replaceAll('_', ' ')}</div>
+                            <div class="pipeline-stage-track">
+                                <div class="pipeline-stage-fill" style="width:${pct}%; background:${sourceColors[source]};"></div>
+                            </div>
+                            <div class="pipeline-stage-value">${value}</div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="pipeline-source-card">
+                        <div class="pipeline-source-head">
+                            <span class="pipeline-source-name">${source}</span>
+                            <span class="pipeline-source-total">${total.toLocaleString()} leads</span>
+                        </div>
+                        ${rows}
+                    </div>
+                `;
+            };
+
+            pipelineGrid.innerHTML = ['RBL', 'HDFC', 'CUB'].map(renderSource).join('');
+            pipelineMeta.textContent = `Total mapped leads: ${totalLeads.toLocaleString()} | each lead counted in exactly one current stage`;
+        }
+
+        async function loadPipeline() {
+            try {
+                const res = await fetch('/api/leads');
+                if (!res.ok) throw new Error(`pipeline endpoint unavailable (${res.status})`);
+                const leads = await res.json();
+                renderPipeline(Array.isArray(leads) ? leads : []);
+            } catch (e) {
+                console.error('Pipeline load failed', e);
+                document.getElementById('pipelineMeta').textContent = 'Pipeline load failed';
+                document.getElementById('pipelineGrid').innerHTML = '<div style="font-size:11px;color:#c67;">Unable to load pipeline data.</div>';
+            }
+        }
+
+        function renderMiniBars(containerId, entries) {
+            const el = document.getElementById(containerId);
+            if (!entries || entries.length === 0) {
+                el.innerHTML = '<div style="color:#667; font-size:11px;">No data</div>';
+                return;
+            }
+            const max = Math.max(...entries.map(x => x[1])) || 1;
+            el.innerHTML = entries.map(([label, value]) => {
+                const pct = Math.round((value / max) * 100);
+                return `<div class="mini-row"><div class="mini-label" title="${label}">${label}</div><div class="mini-track"><div class="mini-fill" style="width:${pct}%"></div></div><div class="mini-value">${value}</div></div>`;
+            }).join('');
+        }
+
+        async function loadIngestionLog() {
+            try {
+                const res = await fetch('/api/ingestion-log');
+                const logs = await res.json();
+                const container = document.getElementById('ingestionLog');
+                if (!logs || logs.length === 0) {
+                    container.textContent = 'No uploads logged yet.';
+                    return;
+                }
+                container.innerHTML = logs.slice(0, 10).map(l => {
+                    const err = (l.errors !== undefined && l.errors > 0) ? `, errors ${l.errors}` : '';
+                    return `<div><span style="color:#666;">${l.timestamp}</span> | <span style="color:var(--lumon-teal)">${l.source}</span> | total ${l.total}, new ${l.new}, updated ${l.updated}, skipped ${l.skipped}${err}</div>`;
+                }).join('');
+            } catch (e) {
+                document.getElementById('ingestionLog').textContent = 'Log load failed.';
+            }
+        }
+
+        // Initialize
+        loadStats();
+        loadLeadsTrend();
+        loadPipeline();
+        loadIngestionLog();
+    </script>
+    <script src='js/focus-nav.js'></script>
+</body>
+
+</html>

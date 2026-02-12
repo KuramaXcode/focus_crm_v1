@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Queue View - FOCUS</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 280px minmax(0, 1fr);
+            height: 100vh;
+            min-height: 0;
+        }
+
+        .content-panel {
+            padding: 26px;
+            overflow-y: auto;
+            min-width: 0;
+        }
+
+        .queue-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 8px;
+        }
+
+        .queue-column {
+            background: var(--lumon-panel);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            min-width: 0;
+            min-height: 520px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            padding: 14px;
+        }
+
+        .queue-column.source-RBL {
+            border-left: 3px solid var(--focus-source-rbl);
+        }
+
+        .queue-column.source-HDFC {
+            border-left: 3px solid var(--focus-source-hdfc);
+        }
+
+        .queue-column.source-CUB {
+            border-left: 3px solid var(--focus-source-cub);
+        }
+
+        .column-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px 10px;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #22313a;
+        }
+
+        .summary-key {
+            font-size: 11px;
+            color: #8fb0bf;
+        }
+
+        .summary-val {
+            font-size: 12px;
+            color: #d8e8ee;
+            text-align: right;
+        }
+
+        .lane-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #bde;
+            margin-bottom: 10px;
+        }
+
+        .lane-columns {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) 72px minmax(0, 1.35fr) 86px;
+            gap: 8px;
+            border-bottom: 1px solid #23323c;
+            padding-bottom: 6px;
+            margin-bottom: 6px;
+            font-size: 10px;
+            color: #7ea2b1;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .lane-list {
+            overflow-y: auto;
+            min-height: 0;
+            flex: 1;
+        }
+
+        .lane-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) 72px minmax(0, 1.35fr) 86px;
+            gap: 8px;
+            border-bottom: 1px solid #1f2b33;
+            padding: 7px 0;
+            font-size: 11px;
+            align-items: center;
+            transition: box-shadow 0.2s ease, background 0.2s ease;
+        }
+
+        .lane-row:last-child {
+            border-bottom: 0;
+        }
+
+        .lane-name {
+            color: #d9e6eb;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .lane-agent {
+            color: #8fb9c9;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .lane-app {
+            color: #a9c6d2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .lane-call {
+            color: #8ea9b6;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .lane-call.idle {
+            color: #728692;
+        }
+
+        .lane-call.live {
+            color: #9ce9df;
+        }
+
+        .lane-row.on-call {
+            box-shadow: inset 0 0 0 1px rgba(0, 163, 163, 0.5), 0 0 14px rgba(0, 163, 163, 0.25);
+            background: linear-gradient(90deg, rgba(0, 163, 163, 0.08), rgba(0, 163, 163, 0.02));
+        }
+
+        .lane-row.on-call-warn {
+            box-shadow: inset 0 0 0 1px rgba(240, 194, 86, 0.55), 0 0 14px rgba(240, 194, 86, 0.28);
+            background: linear-gradient(90deg, rgba(240, 194, 86, 0.1), rgba(240, 194, 86, 0.02));
+        }
+
+        .lane-row.on-call-danger {
+            box-shadow: inset 0 0 0 1px rgba(235, 75, 75, 0.58), 0 0 14px rgba(235, 75, 75, 0.33);
+            background: linear-gradient(90deg, rgba(235, 75, 75, 0.11), rgba(235, 75, 75, 0.03));
+        }
+
+        .lane-empty {
+            color: #7d9099;
+            font-size: 11px;
+            padding: 8px 0;
+        }
+        .pill { border:1px solid #2d404d; border-radius:12px; padding:2px 8px; font-size:10px; }
+        .pill.pill-active { color:#8ff; border-color:#0aa; }
+        .pill.pill-paused { color:#f88; border-color:#933; }
+
+        @media (max-width: 1280px) {
+            .queue-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .content-panel {
+                padding: 16px;
+            }
+
+            .queue-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="crt grid-bg">
+<div class="dashboard-grid">
+    <div class="nav-panel">
+        <h3 style="color: var(--lumon-teal); text-align: center; margin-bottom: 40px;">SUPERVISOR</h3>
+        <div class="nav-item mixed-nav" onclick="window.location.href='dashboard.html'">OVERVIEW</div>
+        <div class="nav-item active">QUEUE VIEW</div>
+        <div class="nav-item mixed-nav" onclick="window.location.href='companies.html'">COMPANIES</div>
+        <div class="nav-item mixed-nav" onclick="window.location.href='user_control.html'">USER CONTROL</div>
+        <div class="nav-item mixed-nav" onclick="window.location.href='campaigns.html'">CAMPAIGN CONTROL</div>
+        <div class="nav-item mixed-nav" onclick="window.location.href='analytics.html'">MACRO ANALYTICS</div>
+        <div class="nav-item" style="color: var(--lumon-red); margin-top: auto;" onclick="logout()">LOGOUT</div>
+    </div>
+    <div class="content-panel">
+        <h2 style="margin:0 0 14px 0;">QUEUE VIEW</h2>
+        <div style="font-size:11px;color:#7b8b93;margin-bottom:18px;" id="stamp">Loading...</div>
+        <div class="queue-grid" id="queueGrid"></div>
+    </div>
+</div>
+<script>
+    function logout(){ localStorage.removeItem('lumon_user'); window.location.href='index.html'; }
+    async function loadQueueView(){
+        const res = await fetch('/api/queue-view');
+        const data = await res.json();
+        document.getElementById('stamp').textContent = `Updated: ${new Date(data.generatedAt || Date.now()).toLocaleString()}`;
+        const queueGrid = document.getElementById('queueGrid');
+        queueGrid.innerHTML = '';
+
+        (data.queues || []).forEach(q=>{
+            const lines = q.queue_lines || [];
+            const fmtDuration = (sec) => {
+                const s = Math.max(0, Number(sec || 0));
+                const mm = String(Math.floor(s / 60)).padStart(2, '0');
+                const ss = String(s % 60).padStart(2, '0');
+                return `${mm}:${ss}`;
+            };
+            const column = document.createElement('div');
+            column.className = `queue-column source-${q.source}`;
+            column.innerHTML = `
+                <div class="column-head">
+                    <div style="font-size:20px;color:#fff;letter-spacing:0.3px;">${q.source}</div>
+                    <span class="pill ${q.active ? 'pill-active' : 'pill-paused'}">${q.active ? 'ACTIVE' : 'PAUSED'}</span>
+                </div>
+                <div class="summary-grid">
+                    <div class="summary-key">Total Leads</div><div class="summary-val">${q.total_leads}</div>
+                    <div class="summary-key">Pending Leads</div><div class="summary-val">${q.pending_leads}</div>
+                    <div class="summary-key">Deployed Agents</div><div class="summary-val">${q.deployed_agents}</div>
+                    <div class="summary-key">Active Agents</div><div class="summary-val">${q.active_agents}</div>
+                </div>
+                <div class="lane-head">
+                    <span style="text-transform:uppercase;">Next 20 in Queue</span>
+                    <span style="color:#7d9aa7;">${lines.length} shown</span>
+                </div>
+                <div class="lane-list">
+                    <div class="lane-columns">
+                        <div>Name</div><div>Agent</div><div>App Stage</div><div>Call</div>
+                    </div>
+                    ${
+                        lines.length
+                            ? lines.map(line => `
+                                <div class="lane-row ${
+                                    line.call_status === 'ON_CALL'
+                                        ? (Number(line.call_duration_sec || 0) >= 900
+                                            ? 'on-call-danger'
+                                            : (Number(line.call_duration_sec || 0) >= 420 ? 'on-call-warn' : 'on-call'))
+                                        : ''
+                                }">
+                                    <div class="lane-name" title="${line.name || '-'}">${line.name || '-'}</div>
+                                    <div class="lane-agent" title="${line.agent || '-'}">${line.agent || '-'}</div>
+                                    <div class="lane-app" title="${line.application_status || 'BLANK'}">${line.application_status || 'BLANK'}</div>
+                                    <div class="lane-call ${line.call_status === 'ON_CALL' ? 'live' : 'idle'}" title="${line.call_status || 'IDLE'}">${
+                                        line.call_status === 'ON_CALL'
+                                            ? `ON ${fmtDuration(line.call_duration_sec)}`
+                                            : 'IDLE'
+                                    }</div>
+                                </div>
+                            `).join('')
+                            : '<div class="lane-empty">No leads in active lane.</div>'
+                    }
+                </div>
+            `;
+            queueGrid.appendChild(column);
+        });
+    }
+    loadQueueView();
+    setInterval(loadQueueView, 15000);
+</script>
+    <script src='js/focus-nav.js'></script>
+</body>
+</html>

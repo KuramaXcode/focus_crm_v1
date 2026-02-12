@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversion Logic - Lite CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        body {
+            background: #000;
+            color: #ccc;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            height: 60px;
+            border-bottom: 1px solid #222;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            background: #050505;
+        }
+
+        .brand {
+            color: var(--lumon-teal);
+            font-weight: bold;
+            letter-spacing: 2px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            background: #080808;
+            border-right: 1px solid #222;
+            padding: 20px;
+        }
+
+        .menu-item {
+            padding: 15px;
+            cursor: pointer;
+            color: #666;
+            font-size: 12px;
+            letter-spacing: 1px;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            transition: all 0.2s;
+        }
+
+        .menu-item:hover {
+            background: #111;
+            color: #fff;
+        }
+
+        .menu-item.active {
+            background: #1a1a1a;
+            color: var(--lumon-teal);
+            border-left: 3px solid var(--lumon-teal);
+        }
+
+        .editor {
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .section-title {
+            font-size: 24px;
+            color: #fff;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .section-desc {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 40px;
+            max-width: 700px;
+        }
+
+        .card {
+            background: #0a0a0a;
+            border: 1px solid #222;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .card h3 {
+            font-size: 14px;
+            color: #fff;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border-bottom: 1px solid #222;
+            padding-bottom: 10px;
+        }
+
+        .rule-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 3fr 1fr 50px;
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 9px;
+            color: #555;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        input,
+        select {
+            background: #111;
+            border: 1px solid #333;
+            color: #ddd;
+            padding: 8px 12px;
+            font-size: 12px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--lumon-teal);
+            outline: none;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: #222;
+            color: #888;
+            border: 1px solid #444;
+            cursor: pointer;
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: #333;
+            color: #fff;
+        }
+
+        .btn-primary {
+            background: var(--lumon-teal);
+            color: #000;
+            border-color: var(--lumon-teal);
+            opacity: 0.8;
+        }
+
+        .btn-primary:hover {
+            opacity: 1;
+            background: var(--lumon-teal);
+            color: #000;
+        }
+
+        .btn-danger {
+            color: var(--lumon-red);
+            border-color: #333;
+            background: transparent;
+        }
+
+        .btn-danger:hover {
+            background: rgba(255, 0, 0, 0.1);
+            border-color: var(--lumon-red);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <div class="brand" onclick="location.href='dashboard.html'">FOCUS <span style="opacity:0.3">// CONVERSION
+                LOGIC</span></div>
+        <button class="btn btn-primary" onclick="saveRules()">SAVE CONFIGURATION</button>
+    </div>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="menu-item active" onclick="showSection('global', event)">GLOBAL RULES</div>
+            <div class="menu-item" onclick="showSection('rbl', event)">RBL BANK</div>
+            <div class="menu-item" onclick="showSection('hdfc', event)">HDFC BANK</div>
+            <div class="menu-item" onclick="showSection('cub', event)">CUB BANK</div>
+        </div>
+
+        <div class="editor" id="editorArea"></div>
+    </div>
+
+    <script>
+        let config = {};
+
+        async function loadRules() {
+            const res = await fetch('/api/conversion-rules');
+            config = await res.json();
+            if (!config.sources) config.sources = {};
+            showSection('global');
+        }
+
+        function showSection(section, evt) {
+            document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+            if (evt && evt.target) {
+                evt.target.classList.add('active');
+            } else {
+                const fallback = document.querySelector(`.menu-item[onclick*="${section}"]`);
+                if (fallback) fallback.classList.add('active');
+            }
+
+            const container = document.getElementById('editorArea');
+            container.innerHTML = '';
+
+            if (section === 'global') renderGlobal(container);
+            else renderQueue(container, section.toUpperCase());
+        }
+
+        function renderGlobal(container) {
+            const g = config.global || {};
+            container.innerHTML = `
+                <div class="section-title">Global Conversion Rules</div>
+                <div class="section-desc">These rules apply to ALL sources. Keep this simple and strict.</div>
+                <div class="card">
+                    <h3>Attribution Requirements</h3>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+                        <div class="input-group">
+                            <label>Requires Connected Call</label>
+                            <select onchange="updateGlobal('requires_connected_call', this.value)">
+                                <option value="true" ${g.requires_connected_call !== false ? 'selected' : ''}>Yes</option>
+                                <option value="false" ${g.requires_connected_call === false ? 'selected' : ''}>No</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Call Window (Hours)</label>
+                            <input type="number" value="${g.window_hours || 48}" onchange="updateGlobal('window_hours', this.value)">
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderQueue(container, queueName) {
+            const rules = config.sources[queueName] || [];
+
+            let html = `
+                <div class="section-title">Conversion Logic: ${queueName}</div>
+                <div class="section-desc">If any rule matches a lead, it is counted as a conversion.</div>
+                <div id="rulesContainer">
+            `;
+
+            rules.forEach((rule, index) => {
+                html += `
+                    <div class="card">
+                        <div class="rule-row">
+                            <div class="input-group">
+                                <label>Rule Name</label>
+                                <input type="text" value="${rule.name || ''}" onchange="updateRule('${queueName}', ${index}, 'name', this.value)">
+                            </div>
+                            <div class="input-group">
+                                <label>Operator</label>
+                                <select onchange="updateRule('${queueName}', ${index}, 'operator', this.value)">
+                                    <option value="equals" ${rule.operator === 'equals' ? 'selected' : ''}>Equals</option>
+                                    <option value="contains" ${rule.operator === 'contains' ? 'selected' : ''}>Contains</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Field</label>
+                                <input type="text" value="${rule.field || ''}" onchange="updateRule('${queueName}', ${index}, 'field', this.value)">
+                            </div>
+                            <div class="input-group">
+                                <label>Value</label>
+                                <input type="text" value="${rule.value || ''}" onchange="updateRule('${queueName}', ${index}, 'value', this.value)">
+                            </div>
+                            <button class="btn btn-danger" onclick="deleteRule('${queueName}', ${index})">X</button>
+                        </div>
+                        <div style="display:flex; gap:10px; margin-top:10px;">
+                            <label style="font-size:10px;"><input type="checkbox" ${rule.requires_limit ? 'checked' : ''} onchange="updateRule('${queueName}', ${index}, 'requires_limit', this.checked)"> Requires Credit Limit</label>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div><button class="btn" onclick="addRule('${queueName}')">+ ADD NEW RULE</button>`;
+            container.innerHTML = html;
+        }
+
+        function updateGlobal(key, val) {
+            if (!config.global) config.global = {};
+            if (key === 'window_hours') config.global[key] = parseInt(val);
+            else config.global[key] = val === 'true';
+        }
+
+        function updateRule(queue, index, field, val) {
+            if (!config.sources[queue]) config.sources[queue] = [];
+            if (field === 'requires_limit') config.sources[queue][index][field] = !!val;
+            else config.sources[queue][index][field] = val;
+        }
+
+        function addRule(queue) {
+            if (!config.sources[queue]) config.sources[queue] = [];
+            config.sources[queue].push({
+                name: 'NEW_RULE',
+                field: 'status',
+                operator: 'equals',
+                value: 'COMPLETED',
+                requires_limit: false
+            });
+            renderQueue(document.getElementById('editorArea'), queue);
+        }
+
+        function deleteRule(queue, index) {
+            config.sources[queue].splice(index, 1);
+            renderQueue(document.getElementById('editorArea'), queue);
+        }
+
+        async function saveRules() {
+            const res = await fetch('/api/save-conversion-rules', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(config)
+            });
+            const data = await res.json();
+            if (data.success) alert('Conversion rules saved.');
+        }
+
+        loadRules();
+    </script>
+    <script src="js/focus-nav.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raw Data - Lite CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            height: 100vh;
+        }
+
+        .nav-panel {
+            background: #111;
+            border-right: 2px solid var(--lumon-teal);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .nav-item {
+            padding: 15px;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            border-bottom: 1px solid #222;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: rgba(0, 128, 128, 0.1);
+            color: var(--lumon-teal);
+            border-left: 4px solid var(--lumon-teal);
+        }
+
+        .content-panel {
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        /* Filter Tabs */
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+
+        .tab {
+            padding: 8px 20px;
+            cursor: pointer;
+            border: 1px solid transparent;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .tab.active {
+            border: 1px solid var(--lumon-teal);
+            background: rgba(0, 128, 128, 0.1);
+            color: var(--lumon-teal);
+            font-weight: bold;
+        }
+
+        /* Search Bar */
+        .search-bar {
+            width: 100%;
+            padding: 10px;
+            background: #000;
+            border: 1px solid var(--lumon-teal);
+            color: var(--lumon-white);
+            font-family: 'Inter', sans-serif;
+            margin-bottom: 20px;
+        }
+
+        .table-toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .tool-btn {
+            padding: 6px 10px;
+            font-size: 10px;
+            background: #111;
+            border: 1px solid #333;
+            color: #aaa;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tool-btn:hover {
+            border-color: var(--lumon-teal);
+            color: var(--lumon-teal);
+        }
+
+        #columnPanel {
+            display: none;
+            border: 1px solid #333;
+            background: #070707;
+            padding: 12px;
+            margin-bottom: 20px;
+        }
+
+        /* Data Grid */
+        .data-grid-container {
+            border: 1px solid #333;
+            background: #000;
+            overflow-x: auto;
+            max-height: 70vh;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            min-width: 1400px;
+            table-layout: fixed;
+        }
+
+        th,
+        td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #222;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: middle;
+            height: 38px;
+        }
+
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            box-shadow: 0 1px 0 #222;
+        }
+
+        th {
+            background: #111;
+            color: var(--lumon-teal);
+            position: sticky;
+            top: 0;
+        }
+
+        tr:hover {
+            background: rgba(0, 128, 128, 0.05);
+        }
+
+        .json-viewer {
+            font-family: monospace;
+            font-size: 10px;
+            color: #888;
+            white-space: nowrap;
+            max-width: 520px;
+            display: block;
+        }
+
+        th,
+        td {
+            max-width: 300px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border: 1px solid #333;
+            border-radius: 2px;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .data-grid-container {
+            border: 1px solid #333;
+            background: #000;
+            overflow-x: auto;
+            max-height: 70vh;
+        }
+    </style>
+</head>
+
+<body class="crt grid-bg">
+    <div class="dashboard-grid">
+        <div class="nav-panel">
+            <h3 style="color: var(--lumon-teal); text-align: center; margin-bottom: 40px;">SUPERVISOR</h3>
+            <div class="nav-item mixed-nav" onclick="window.location.href='queue.html'">AGENT WORKSTATION</div>
+            <div class="nav-item" onclick="window.location.href='dashboard.html'">OVERVIEW</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='campaigns.html'">CAMPAIGN CONTROL</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='priority.html'">PRIORITY ENGINE</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='conversion.html'">CONVERSION LOGIC</div>
+            <div class="nav-item" onclick="window.location.href='analytics.html'">MACRO ANALYTICS</div>
+            <div class="nav-item active">RAW DATA EXPLORER</div>
+            <div class="nav-item" onclick="window.location.href='customers.html'">UNIFIED CUSTOMERS</div>
+            <div class="nav-item" onclick="window.location.href='upload.html'">DATA INGESTION</div>
+            <div class="nav-item" style="color: var(--lumon-red); margin-top: auto;" onclick="logout()">LOGOUT</div>
+        </div>
+
+        <div class="content-panel">
+            <h2>RAW LEADS REPOSITORY</h2>
+
+            <div class="filter-tabs">
+                <div class="tab active" onclick="setFilter('ALL')">ALL LEADS</div>
+                <div class="tab" onclick="setFilter('RBL')">RBL</div>
+                <div class="tab" onclick="setFilter('CUB')">CUB</div>
+                <div class="tab" onclick="setFilter('HDFC')">HDFC</div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                <input type="text" id="searchInput" class="search-bar" style="margin-bottom: 0;"
+                    placeholder="SEARCH BY NAME, PHONE, OR COMPANY..." onkeyup="handleSearch()">
+
+                <select id="statusFilter" class="search-bar" style="width: 200px;" onchange="handleSearch()">
+                    <option value="ALL">ALL STATUS</option>
+                    <option value="NEW">NEW / OPEN</option>
+                    <option value="INTERESTED">INTERESTED</option>
+                    <option value="SALE">SALE / CONVERTED</option>
+                    <option value="CALLBACK">CALLBACK</option>
+                    <option value="UNREACHABLE">UNREACHABLE</option>
+                    <option value="REJECTED">REJECTED / CLOSED</option>
+                </select>
+            </div>
+
+            <div class="table-toolbar">
+                <div style="font-size: 10px; color: #777;">COLUMNS</div>
+                <button class="tool-btn" onclick="toggleColumnPanel()">MANAGE VIEW</button>
+                <button class="tool-btn" onclick="resetColumnView()">RESET VIEW</button>
+            </div>
+
+            <div id="columnPanel">
+                <div style="font-size:10px; color:#666; margin-bottom:8px;">Drag to reorder, toggle to show/hide. View is saved locally.</div>
+                <div id="columnList" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px;"></div>
+            </div>
+
+            <div class="data-grid-container">
+                <table id="leadsTable">
+                    <thead>
+                        <tr>
+                            <!-- Dynamic headers -->
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Rows injected here -->
+                    </tbody>
+                </table>
+            </div>
+            <div style="font-size: 10px; color: #666; margin-top: 10px;">Total Records: <span id="count">0</span></div>
+        </div>
+    </div>
+
+    <script>
+        let currentSource = 'ALL';
+        let currentData = [];
+        let columnConfig = [];
+        const COLUMN_STORE_KEY = 'leads_columns_v1';
+
+        function logout() {
+            localStorage.removeItem('lumon_user');
+            window.location.href = 'index.html';
+        }
+
+        async function fetchLeads() {
+            try {
+                const res = await fetch(`/api/leads?source=${currentSource}`);
+                currentData = await res.json();
+                buildColumns(currentData);
+                renderTable(currentData);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function buildColumns(data) {
+            const defaults = [
+                { key: 'upload_date', label: 'UPLOAD DATE', visible: true },
+                { key: 'source', label: 'SOURCE', visible: true },
+                { key: 'cust_name', label: 'NAME', visible: true },
+                { key: 'phone', label: 'PHONE', visible: true },
+                { key: 'original_application_status', label: 'ORIGINAL STATUS', visible: true },
+                { key: 'current_application_status', label: 'CURRENT STATUS', visible: true },
+                { key: 'variables', label: 'VARIABLES (JSON)', visible: true }
+            ];
+
+            const dynamicKeys = new Set();
+            data.slice(0, 200).forEach(row => {
+                Object.keys(row || {}).forEach(k => {
+                    if (k === 'variables') return;
+                    dynamicKeys.add(k);
+                });
+            });
+
+            const baseKeys = new Set(defaults.map(d => d.key));
+            const extra = Array.from(dynamicKeys)
+                .filter(k => !baseKeys.has(k))
+                .map(k => ({ key: k, label: k.toUpperCase(), visible: false }));
+
+            const stored = loadColumnConfig();
+            columnConfig = stored && stored.length ? stored : defaults.concat(extra);
+            renderColumnPanel();
+        }
+
+        function loadColumnConfig() {
+            try {
+                return JSON.parse(localStorage.getItem(COLUMN_STORE_KEY));
+            } catch {
+                return null;
+            }
+        }
+
+        function saveColumnConfig() {
+            localStorage.setItem(COLUMN_STORE_KEY, JSON.stringify(columnConfig));
+        }
+
+        function renderColumnPanel() {
+            const list = document.getElementById('columnList');
+            list.innerHTML = '';
+            columnConfig.forEach((col, idx) => {
+                const item = document.createElement('div');
+                item.style.border = '1px solid #222';
+                item.style.padding = '8px';
+                item.style.background = '#0b0b0b';
+                item.style.display = 'flex';
+                item.style.alignItems = 'center';
+                item.style.gap = '8px';
+                item.style.cursor = 'move';
+                item.setAttribute('draggable', 'true');
+                item.dataset.index = idx;
+                item.innerHTML = `
+                    <input type="checkbox" ${col.visible ? 'checked' : ''} data-index="${idx}" onchange="toggleColumnVisibility(this)">
+                    <span style="font-size:11px; color:#aaa;">${col.label}</span>
+                `;
+                item.addEventListener('dragstart', onDragStart);
+                item.addEventListener('dragover', onDragOver);
+                item.addEventListener('drop', onDrop);
+                list.appendChild(item);
+            });
+        }
+
+        function toggleColumnVisibility(checkbox) {
+            const idx = parseInt(checkbox.dataset.index);
+            columnConfig[idx].visible = checkbox.checked;
+            saveColumnConfig();
+            renderTable(currentData);
+        }
+
+        let dragIndex = null;
+        function onDragStart(e) {
+            dragIndex = parseInt(e.currentTarget.dataset.index);
+        }
+        function onDragOver(e) {
+            e.preventDefault();
+        }
+        function onDrop(e) {
+            e.preventDefault();
+            const targetIndex = parseInt(e.currentTarget.dataset.index);
+            if (dragIndex === null || targetIndex === dragIndex) return;
+            const moved = columnConfig.splice(dragIndex, 1)[0];
+            columnConfig.splice(targetIndex, 0, moved);
+            dragIndex = null;
+            saveColumnConfig();
+            renderColumnPanel();
+            renderTable(currentData);
+        }
+
+        function toggleColumnPanel() {
+            const panel = document.getElementById('columnPanel');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function resetColumnView() {
+            localStorage.removeItem(COLUMN_STORE_KEY);
+            buildColumns(currentData);
+            renderTable(currentData);
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            document.getElementById('count').textContent = data.length;
+
+            const theadRow = document.querySelector('#leadsTable thead tr');
+            theadRow.innerHTML = '';
+            const visibleCols = columnConfig.filter(c => c.visible);
+            visibleCols.forEach(col => {
+                const th = document.createElement('th');
+                th.textContent = col.label;
+                theadRow.appendChild(th);
+            });
+
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                const vars = row.variables || {};
+                const jsonStr = JSON.stringify(vars);
+                const orig = getOriginalAppStatus(row);
+                const curr = getCurrentAppStatus(row);
+
+                visibleCols.forEach(col => {
+                    const td = document.createElement('td');
+                    if (col.key === 'source') {
+                        td.style.color = `var(${getSourceColor(row.source)})`;
+                        td.textContent = row.source || '-';
+                    } else if (col.key === 'cust_name') {
+                        td.style.fontWeight = 'bold';
+                        td.textContent = row.cust_name || '-';
+                    } else if (col.key === 'original_application_status') {
+                        td.innerHTML = `<span class="status-badge" style="opacity:0.5">${orig}</span>`;
+                    } else if (col.key === 'current_application_status') {
+                        td.innerHTML = `<span class="status-badge">${curr}</span>`;
+                    } else if (col.key === 'variables') {
+                        td.className = 'json-viewer';
+                        td.title = jsonStr;
+                        td.textContent = jsonStr;
+                    } else if (col.key === 'upload_date' || col.key === 'last_upload_date') {
+                        td.textContent = row[col.key] || '-';
+                    } else {
+                        td.textContent = row[col.key] !== undefined ? row[col.key] : '-';
+                    }
+                    tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+        }
+
+        function getOriginalAppStatus(row) {
+            if (row.original_application_status) return row.original_application_status;
+            if (row.application_status) return row.application_status;
+            if (row.status) return row.status;
+            const v = row.variables || {};
+            return v['Application Status'] || v['application_status'] || 'NEW';
+        }
+
+        function getCurrentAppStatus(row) {
+            if (row.current_application_status) return row.current_application_status;
+            if (row.application_status) return row.application_status;
+            if (row.status) return row.status;
+            const v = row.variables || {};
+            return v['Application Status'] || v['application_status'] || 'NEW';
+        }
+
+        function getSourceColor(source) {
+            if (source === 'RBL') return '--lumon-red';
+            if (source === 'HDFC') return '--lumon-blue'; // Define in CSS or use inline
+            return '--lumon-teal';
+        }
+
+        function setFilter(source) {
+            currentSource = source;
+            // Update tabs
+            document.querySelectorAll('.tab').forEach(t => {
+                t.classList.remove('active');
+                if (t.textContent === (source === 'ALL' ? 'ALL LEADS' : source)) t.classList.add('active');
+            });
+            fetchLeads();
+        }
+
+        function handleSearch() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const statusFn = document.getElementById('statusFilter').value;
+
+            const filtered = currentData.filter(r => {
+                // Text Match
+                const textMatch = (r.cust_name && r.cust_name.toLowerCase().includes(q)) ||
+                    (r.phone && r.phone.includes(q)) ||
+                    (r.company && r.company.toLowerCase().includes(q));
+
+                // Status Match
+                let statusMatch = true;
+                if (statusFn !== 'ALL') {
+                    const s = (getCurrentAppStatus(r) || '').toUpperCase();
+                    if (statusFn === 'NEW') statusMatch = ['NEW', 'OPEN', 'PENDING'].some(x => s.includes(x));
+                    else statusMatch = s.includes(statusFn);
+                }
+
+                return textMatch && statusMatch;
+            });
+            renderTable(filtered);
+        }
+
+        // Init
+        fetchLeads();
+    </script>
+    <script src='js/focus-nav.js'></script>
+</body>
+
+</html>

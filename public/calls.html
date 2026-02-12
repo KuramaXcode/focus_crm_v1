@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Call Logs - FOCUS CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        body {
+            color: #ccc;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            height: 100vh;
+            min-height: 0;
+        }
+
+        .content-panel {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .header {
+            height: 60px;
+            border-bottom: 1px solid #222;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            background: #050505;
+        }
+
+        .brand {
+            color: var(--lumon-teal);
+            font-weight: bold;
+            letter-spacing: 2px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .main-container {
+            padding: 30px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .summary-strip {
+            display: grid;
+            grid-template-columns: minmax(0, 320px) minmax(0, 240px);
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: stretch;
+        }
+
+        .summary-card {
+            background: #0a1116;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        .summary-card .label {
+            font-size: 10px;
+            color: #7f979f;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .summary-card .value {
+            font-size: 22px;
+            color: #e4f4f5;
+            line-height: 1.05;
+        }
+
+        .f-control {
+            width: 100%;
+            height: 34px;
+            background: #0b1116;
+            border: 1px solid #1c2a33;
+            color: #d5e8ed;
+            border-radius: 6px;
+            padding: 0 10px;
+            font-size: 12px;
+        }
+
+        .f-control.filter-input {
+            width: 100%;
+            height: 26px;
+            border-radius: 4px;
+            font-size: 11px;
+            padding: 0 8px;
+        }
+
+        .meta-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #79929b;
+            font-size: 11px;
+            margin: 8px 0 2px 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin-top: 20px;
+            table-layout: fixed;
+            background: #060b0f;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        th {
+            text-align: left;
+            border-bottom: 1px solid #444;
+            color: #666;
+            padding: 10px;
+            font-weight: 400;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .filter-row th {
+            border-bottom: 1px solid #22313b;
+            padding: 8px 10px;
+            background: #070d12;
+        }
+
+        td {
+            border-bottom: 1px solid #111;
+            padding: 10px;
+            color: #bbb;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        tr:hover td {
+            background: #0a0a0a;
+            color: #fff;
+        }
+
+        .tag {
+            padding: 2px 6px;
+            border-radius: 2px;
+            font-size: 9px;
+            text-transform: uppercase;
+        }
+
+        .tag-connected {
+            background: rgba(0, 255, 0, 0.1);
+            color: #4CAF50;
+        }
+
+        .tag-unreachable {
+            background: rgba(255, 0, 0, 0.1);
+            color: #F44336;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #444;
+            font-size: 12px;
+            letter-spacing: 2px;
+        }
+
+        @media (max-width: 1200px) {
+            .summary-strip { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 760px) {
+            .main-container { padding: 16px; }
+            .summary-strip { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body class="crt grid-bg">
+    <div class="dashboard-grid">
+        <div class="nav-panel"></div>
+        <div class="content-panel">
+            <div class="header">
+                <div class="brand" onclick="window.location.href='dashboard.html'">FOCUS <span style="opacity:0.3">// CALL
+                        LOGS</span></div>
+                <div style="font-size: 10px; color: #444;" id="headHint">DISPLAYING LAST 2000 CALLS</div>
+            </div>
+            <div class="main-container">
+        <div class="summary-strip">
+            <div class="summary-card">
+                <div class="label">Call Records</div>
+                <div class="value" id="kTotal">0</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">Scope</div>
+                <select id="qScope" class="f-control">
+                    <option value="all">All Calls</option>
+                    <option value="matched">Lead-Matched Calls</option>
+                    <option value="orphan">Legacy/Orphan Calls</option>
+                </select>
+            </div>
+        </div>
+        <div class="meta-line">
+            <div id="resultMeta">Showing 0 rows</div>
+            <div id="updatedMeta">Updated: -</div>
+        </div>
+
+        <table id="callsTable">
+            <thead>
+                <tr>
+                    <th style="width: 150px;">Timestamp</th>
+                    <th style="width: 150px;">Agent</th>
+                    <th style="width: 120px;">Phone</th>
+                    <th style="width: 200px;">Customer Name</th>
+                    <th style="width: 120px;">Disposition</th>
+                    <th>Sub Disposition</th>
+                    <th style="width: 80px;">Duration</th>
+                    <th style="width: 150px;">Campaign</th>
+                </tr>
+                <tr class="filter-row">
+                    <th><input id="fTimestamp" class="f-control filter-input" placeholder="Filter"></th>
+                    <th><input id="fAgent" class="f-control filter-input" placeholder="Filter"></th>
+                    <th><input id="fPhone" class="f-control filter-input" placeholder="Filter"></th>
+                    <th><input id="fCustomer" class="f-control filter-input" placeholder="Filter"></th>
+                    <th><select id="fDisposition" class="f-control filter-input"><option value="">All</option></select></th>
+                    <th><input id="fSubDisposition" class="f-control filter-input" placeholder="Filter"></th>
+                    <th><input id="fDuration" class="f-control filter-input" placeholder="e.g. 10"></th>
+                    <th><select id="fCampaign" class="f-control filter-input"><option value="">All</option></select></th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- Dynamic Content -->
+            </tbody>
+        </table>
+        <div id="loader" class="loading">CONNECTING TO ARCHIVE...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allRows = [];
+        let shownRows = [];
+        let totalCallLogs = 0;
+
+        async function loadCalls() {
+            try {
+                const scope = document.getElementById('qScope').value || 'all';
+                const [callsRes, statsRes] = await Promise.all([
+                    fetch(`/api/calls?scope=${encodeURIComponent(scope)}`),
+                    fetch('/api/call-stats')
+                ]);
+                const data = await callsRes.json();
+                const stats = await statsRes.json();
+                allRows = Array.isArray(data) ? data : [];
+                totalCallLogs = Number(stats && stats.totalCalls) || 0;
+
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('updatedMeta').textContent = `Updated: ${new Date().toLocaleString()}`;
+                document.getElementById('headHint').textContent = `DISPLAYING LAST ${allRows.length} CALLS`;
+
+                if (!allRows.length) {
+                    document.getElementById('tableBody').innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 20px;">NO RECORDS FOUND</td></tr>';
+                    updateSummary([]);
+                    return;
+                }
+
+                fillHeaderFilterValues();
+                applyFilters();
+            } catch (e) {
+                console.error(e);
+                document.getElementById('loader').textContent = "ERROR LOADING DATA";
+            }
+        }
+
+        function safeValue(v) {
+            if (v === null || v === undefined) return '';
+            return String(v);
+        }
+
+        function norm(v) {
+            return safeValue(v).trim().toLowerCase();
+        }
+
+        function fillHeaderFilterValues() {
+            const dispSet = new Set();
+            const campaignSet = new Set();
+            allRows.forEach(row => {
+                const disposition = safeValue(row.disposition).trim();
+                const campaign = safeValue(row.campaign).trim();
+                if (disposition) dispSet.add(disposition);
+                if (campaign) campaignSet.add(campaign);
+            });
+
+            const dispSelect = document.getElementById('fDisposition');
+            const campSelect = document.getElementById('fCampaign');
+            const dispCurrent = dispSelect.value;
+            const campCurrent = campSelect.value;
+
+            const dispOptions = ['<option value="">All</option>']
+                .concat(Array.from(dispSet).sort().map(v => `<option value="${v}">${v}</option>`));
+            const campOptions = ['<option value="">All</option>']
+                .concat(Array.from(campaignSet).sort().map(v => `<option value="${v}">${v}</option>`));
+
+            dispSelect.innerHTML = dispOptions.join('');
+            campSelect.innerHTML = campOptions.join('');
+            dispSelect.value = dispCurrent;
+            campSelect.value = campCurrent;
+        }
+
+        function applyFilters() {
+            const filters = {
+                timestamp: norm(document.getElementById('fTimestamp').value),
+                agent: norm(document.getElementById('fAgent').value),
+                phone: norm(document.getElementById('fPhone').value),
+                customer: norm(document.getElementById('fCustomer').value),
+                disposition: safeValue(document.getElementById('fDisposition').value),
+                subDisposition: norm(document.getElementById('fSubDisposition').value),
+                duration: norm(document.getElementById('fDuration').value),
+                campaign: safeValue(document.getElementById('fCampaign').value)
+            };
+
+            shownRows = allRows.filter(row => {
+                if (filters.disposition && safeValue(row.disposition) !== filters.disposition) return false;
+                if (filters.campaign && safeValue(row.campaign) !== filters.campaign) return false;
+                if (filters.timestamp && !norm(row.timestamp).includes(filters.timestamp)) return false;
+                if (filters.agent && !norm(row.agent).includes(filters.agent)) return false;
+                if (filters.phone && !norm(row.phone).includes(filters.phone)) return false;
+                if (filters.customer && !norm(row.customer_name).includes(filters.customer)) return false;
+                if (filters.subDisposition && !norm(row.sub_disposition).includes(filters.subDisposition)) return false;
+                if (filters.duration && !norm(Number(row.duration) || 0).includes(filters.duration)) return false;
+                return true;
+            });
+
+            document.getElementById('resultMeta').textContent = `Showing ${shownRows.length} rows`;
+            renderTable(shownRows);
+            updateSummary(shownRows);
+        }
+
+        function updateSummary(rows) {
+            const scope = document.getElementById('qScope').value || 'all';
+            const hasHeaderFilter =
+                norm(document.getElementById('fTimestamp').value)
+                || norm(document.getElementById('fAgent').value)
+                || norm(document.getElementById('fPhone').value)
+                || norm(document.getElementById('fCustomer').value)
+                || safeValue(document.getElementById('fDisposition').value)
+                || norm(document.getElementById('fSubDisposition').value)
+                || norm(document.getElementById('fDuration').value)
+                || safeValue(document.getElementById('fCampaign').value);
+
+            const showGlobalTotal = !hasHeaderFilter && scope === 'all';
+            const value = showGlobalTotal ? totalCallLogs : rows.length;
+            document.getElementById('kTotal').textContent = Number(value || 0).toLocaleString();
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            let html = '';
+
+            data.forEach(row => {
+                let dispClass = '';
+                const dispUpper = safeValue(row.disposition).toUpperCase();
+                if (dispUpper && !dispUpper.includes('UNREACHABLE')) dispClass = 'tag-connected';
+                if (dispUpper.includes('UNREACHABLE')) dispClass = 'tag-unreachable';
+
+                html += `
+                    <tr>
+                        <td style="color:#666;">${safeValue(row.timestamp) || '-'}</td>
+                        <td style="color:var(--lumon-teal); opacity:0.8;">${safeValue(row.agent) || '-'}</td>
+                        <td>${safeValue(row.phone) || '-'}</td>
+                        <td>${safeValue(row.customer_name) || '-'}</td>
+                        <td><span class="tag ${dispClass}">${safeValue(row.disposition) || '-'}</span></td>
+                        <td style="opacity:0.7;">${safeValue(row.sub_disposition) || '-'}</td>
+                        <td style="font-family:monospace;">${Number(row.duration) || 0}s</td>
+                        <td>${safeValue(row.campaign) || '-'}</td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = html;
+        }
+
+        [
+            'fTimestamp',
+            'fAgent',
+            'fPhone',
+            'fCustomer',
+            'fDisposition',
+            'fSubDisposition',
+            'fDuration',
+            'fCampaign'
+        ].forEach(id => {
+            const el = document.getElementById(id);
+            el.addEventListener('input', applyFilters);
+            el.addEventListener('change', applyFilters);
+        });
+        document.getElementById('qScope').addEventListener('change', loadCalls);
+
+        loadCalls();
+    </script>
+    <script src="js/focus-nav.js"></script>
+</body>
+
+</html>

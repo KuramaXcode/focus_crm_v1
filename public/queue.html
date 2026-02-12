@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FOCUS // Agent Workstation</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        :root {
+            --accent-color: var(--lumon-teal);
+            --surface-0: #050505;
+            --surface-1: #080808;
+            --surface-2: #0c0c0c;
+            --line-soft: #1f1f1f;
+            --line-mid: #2b2b2b;
+            --text-primary: #e6e6e6;
+            --text-secondary: #9f9f9f;
+            --text-muted: #707070;
+            --radius-sm: 2px;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: var(--surface-0);
+            color: var(--text-primary);
+            font-family: "Inter", "Avenir Next", "Segoe UI", sans-serif;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* HEADER */
+        .workspace-header {
+            height: 54px;
+            border-bottom: 1px solid var(--line-soft);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            background: var(--surface-1);
+        }
+
+        .brand {
+            font-weight: bold;
+            color: var(--lumon-teal);
+            letter-spacing: 1.6px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .agent-info {
+            font-size: 10px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .pill {
+            border: 1px solid var(--line-mid);
+            padding: 3px 9px;
+            border-radius: var(--radius-sm);
+            color: var(--text-secondary);
+        }
+
+        .pill.active {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .pill.paused {
+            border-color: #f4b84d;
+            color: #f4b84d;
+        }
+
+        .aux-row {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 8px;
+            align-items: center;
+        }
+
+        /* LOBBY VIEW */
+        #lobbyView {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 22px;
+            background: var(--surface-0);
+            padding: 16px;
+            box-sizing: border-box;
+        }
+
+        #campaignGrid {
+            display: flex;
+            gap: 22px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .room-card {
+            width: 260px;
+            height: 380px;
+            border: 1px solid var(--line-soft);
+            background: var(--surface-1);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+            position: relative;
+            opacity: 0.86;
+            border-radius: var(--radius-sm);
+        }
+
+        .room-card:hover {
+            transform: translateY(-5px) scale(1.02);
+            background: var(--surface-2);
+            opacity: 1;
+            z-index: 2;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .room-card h2 {
+            font-size: 18px;
+            margin-bottom: 5px;
+            letter-spacing: 2.2px;
+            font-weight: 500;
+        }
+
+        .room-card .code {
+            font-family: monospace;
+            font-size: 10px;
+            color: #444;
+            margin-bottom: 30px;
+        }
+
+        .room-card .status {
+            font-size: 10px;
+            color: #666;
+            border: 1px solid #333;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        .rbl-room {
+            --accent: var(--focus-source-rbl);
+        }
+
+        .hdfc-room {
+            --accent: var(--focus-source-hdfc);
+        }
+
+        .cub-room {
+            --accent: var(--focus-source-cub);
+        }
+
+        .room-card:hover h2 {
+            color: var(--accent);
+        }
+
+        .room-card:hover {
+            border-top: 2px solid var(--accent);
+        }
+
+        /* WORKSTATION VIEW */
+        #roomView {
+            display: none;
+            flex: 1;
+            grid-template-columns: 320px 1fr;
+            background: #000;
+        }
+
+        /* SIDEBAR (Context) */
+        .context-sidebar {
+            background: #080808;
+            border-right: 1px solid var(--line-soft);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            min-width: 300px;
+            gap: 12px;
+            overflow: hidden;
+        }
+
+        .context-title {
+            font-size: 10px;
+            color: #555;
+            letter-spacing: 2px;
+            margin-bottom: 30px;
+            font-weight: bold;
+        }
+
+        .profile-name {
+            font-size: 32px;
+            color: #fff;
+            line-height: 1.1;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .profile-phone {
+            font-size: 18px;
+            color: var(--accent-color);
+            margin-bottom: 50px;
+            font-family: monospace;
+            letter-spacing: 1px;
+        }
+
+        .stat-row {
+            margin-bottom: 25px;
+        }
+
+        .stat-label {
+            font-size: 9px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 16px;
+            color: #ddd;
+            font-weight: 400;
+        }
+
+        .stat-value.highlight {
+            color: #fff;
+            font-weight: bold;
+        }
+
+        /* MAIN STAGE */
+        .stage-area {
+            display: grid;
+            grid-template-columns: minmax(600px, 1fr) 360px;
+            gap: 16px;
+            position: relative;
+            background: radial-gradient(circle at center, #111 0%, #000 70%);
+            padding: 16px;
+            box-sizing: border-box;
+            align-items: stretch;
+            min-width: 0;
+        }
+
+        .center-pane {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            min-width: 0;
+            gap: 14px;
+        }
+
+        .priority-badge {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--line-mid);
+            padding: 14px 22px;
+            border-radius: var(--radius-sm);
+            text-align: center;
+            margin-bottom: 4px;
+            box-shadow: none;
+            min-width: 320px;
+            backdrop-filter: blur(1.5px);
+        }
+
+        .priority-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            letter-spacing: 1.4px;
+            margin-bottom: 8px;
+        }
+
+        .priority-val {
+            font-size: 22px;
+            color: var(--accent-color);
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+
+        .right-rail {
+            border-left: 1px solid var(--line-soft);
+            padding-left: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .timeline-list {
+            max-height: calc(50vh - 38px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 4px;
+        }
+
+        .callback-list {
+            max-height: calc(50vh - 38px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 4px;
+        }
+
+        .timeline-item {
+            border: 1px solid #202020;
+            background: var(--surface-2);
+            border-radius: var(--radius-sm);
+            padding: 8px;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .timeline-when {
+            font-size: 10px;
+            color: var(--text-secondary);
+            letter-spacing: 0.35px;
+            margin-bottom: 5px;
+        }
+
+        .timeline-meta {
+            font-size: 11px;
+            color: var(--text-primary);
+            margin-bottom: 3px;
+            word-break: break-word;
+            line-height: 1.35;
+        }
+
+        .timeline-sub {
+            font-size: 10px;
+            color: var(--text-secondary);
+            word-break: break-word;
+            line-height: 1.35;
+        }
+
+        .callback-item {
+            border: 1px solid #202020;
+            background: var(--surface-2);
+            border-radius: var(--radius-sm);
+            padding: 8px;
+            margin-bottom: 8px;
+        }
+
+        .callback-time {
+            font-size: 11px;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+            line-height: 1.35;
+        }
+
+        .callback-meta {
+            font-size: 10px;
+            color: var(--text-secondary);
+            word-break: break-word;
+            line-height: 1.35;
+        }
+
+        .rail-block {
+            border: 1px solid #252525;
+            background: #070707;
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            min-height: 0;
+        }
+
+        .rail-heading {
+            font-size: 10px;
+            color: #6d6d6d;
+            letter-spacing: 1.1px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .rail-title {
+            font-size: 18px;
+            color: #f1f1f1;
+            line-height: 1.2;
+            margin-bottom: 8px;
+            word-break: break-word;
+            letter-spacing: 0.2px;
+        }
+
+        .rail-sub {
+            font-size: 12px;
+            color: #a4a4a4;
+            margin-bottom: 5px;
+            line-height: 1.45;
+        }
+
+        .rail-list {
+            max-height: calc(100vh - 260px);
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 4px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #151515;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-key {
+            font-size: 10px;
+            color: #6f6f6f;
+            letter-spacing: 0.9px;
+            text-transform: uppercase;
+            flex: 0 0 44%;
+        }
+
+        .detail-val {
+            font-size: 11px;
+            color: #d7d7d7;
+            text-align: right;
+            word-break: break-word;
+            flex: 1;
+            line-height: 1.35;
+        }
+
+        /* ACTIONS */
+        .action-dock {
+            display: flex;
+            gap: 12px;
+            padding: 14px;
+            background: #000;
+            border: 1px solid var(--line-soft);
+            border-radius: var(--radius-sm);
+            width: min(760px, 100%);
+            box-sizing: border-box;
+        }
+
+        .action-dock-inner {
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .call-gate-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .rail-flex {
+            flex: 1;
+        }
+
+        .rail-gap-top {
+            margin-top: 12px;
+        }
+
+        .btn {
+            background: #111;
+            border: 1px solid #333;
+            color: #a2a2a2;
+            padding: 10px 14px;
+            font-size: 10px;
+            font-weight: bold;
+            letter-spacing: 0.9px;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 124px;
+            text-transform: uppercase;
+            border-radius: var(--radius-sm);
+        }
+
+        .btn:hover {
+            background: #1a1a1a;
+            color: #fff;
+            transform: translateY(-1px);
+            border-color: #555;
+        }
+
+        .btn-success {
+            border-color: var(--lumon-teal);
+            color: var(--lumon-teal);
+            opacity: 0.7;
+        }
+
+        .btn-success:hover {
+            background: var(--lumon-teal);
+            color: #000;
+            opacity: 1;
+            box-shadow: 0 0 20px rgba(0, 128, 128, 0.2);
+        }
+
+        .btn-fail {
+            border-color: var(--lumon-red);
+            color: var(--lumon-red);
+            opacity: 0.5;
+        }
+
+        .btn-fail:hover {
+            background: var(--lumon-red);
+            color: #000;
+            opacity: 1;
+        }
+
+        .btn-primary {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+            opacity: 0.92;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-color);
+            color: #000;
+            opacity: 1;
+        }
+
+        /* LOADING */
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            letter-spacing: 4px;
+            color: #444;
+            display: none;
+        }
+
+        select,
+        textarea {
+            background: #0a0a0a;
+            border: 1px solid #333;
+            color: #e0e0e0;
+            padding: 10px;
+            font-size: 11px;
+            width: 100%;
+            box-sizing: border-box;
+            border-radius: var(--radius-sm);
+            line-height: 1.4;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        select:focus,
+        textarea:focus {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 1px rgba(0, 128, 128, 0.22);
+            outline: none;
+        }
+
+        .call-gate {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            border: 1px solid var(--line-mid);
+            background: #090909;
+            padding: 10px;
+            border-radius: var(--radius-sm);
+            box-sizing: border-box;
+        }
+
+        .gate-status {
+            font-size: 10px;
+            color: #929292;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+
+        .gate-timer {
+            font-family: monospace;
+            font-size: 14px;
+            color: #dddddd;
+            letter-spacing: 0.3px;
+        }
+
+        .callback-panel {
+            width: 100%;
+            border: 1px solid #2a2a2a;
+            background: #0a0a0a;
+            padding: 10px;
+            display: none;
+            box-sizing: border-box;
+            border-radius: var(--radius-sm);
+        }
+
+        .callback-panel.active {
+            display: block;
+        }
+
+        .callback-help {
+            font-size: 10px;
+            color: #7f7f7f;
+            margin-top: 6px;
+            letter-spacing: 0.4px;
+            line-height: 1.35;
+        }
+
+        .inline-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .field-input {
+            margin-top: 6px;
+            width: 100%;
+            background: #0b0b0b;
+            border: 1px solid #2f2f2f;
+            color: #d2d2d2;
+            padding: 10px;
+            box-sizing: border-box;
+            border-radius: var(--radius-sm);
+        }
+
+        .field-input:focus {
+            border-color: var(--accent-color);
+            outline: none;
+        }
+
+        .remarks-box {
+            width: 100%;
+            min-height: 84px;
+            resize: vertical;
+        }
+
+        #roomView,
+        #roomView>*,
+        .stage-area>* {
+            min-height: 0;
+        }
+
+        .rail-list::-webkit-scrollbar,
+        .timeline-list::-webkit-scrollbar,
+        .callback-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .rail-list::-webkit-scrollbar-thumb,
+        .timeline-list::-webkit-scrollbar-thumb,
+        .callback-list::-webkit-scrollbar-thumb {
+            background: #2b2b2b;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 1360px) {
+            #roomView {
+                grid-template-columns: 280px 1fr;
+            }
+
+            .stage-area {
+                grid-template-columns: minmax(520px, 1fr) 320px;
+            }
+
+            .priority-badge {
+                min-width: 280px;
+            }
+        }
+
+        @media (max-width: 1180px) {
+            #roomView {
+                grid-template-columns: 1fr;
+            }
+
+            .context-sidebar {
+                border-right: none;
+                border-bottom: 1px solid var(--line-soft);
+                min-width: 0;
+            }
+
+            .stage-area {
+                grid-template-columns: 1fr;
+            }
+
+            .right-rail {
+                border-left: none;
+                border-top: 1px solid var(--line-soft);
+                padding-left: 0;
+                padding-top: 10px;
+            }
+
+            .timeline-list,
+            .callback-list {
+                max-height: 220px;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .workspace-header {
+                padding: 0 10px;
+                height: 50px;
+            }
+
+            .brand {
+                font-size: 11px;
+            }
+
+            .agent-info {
+                gap: 6px;
+                font-size: 9px;
+            }
+
+            .pill {
+                padding: 2px 6px;
+            }
+
+            .stage-area {
+                padding: 10px;
+            }
+
+            .priority-badge {
+                min-width: 0;
+                width: 100%;
+                padding: 10px;
+            }
+
+            .inline-row {
+                grid-template-columns: 1fr;
+            }
+
+            .action-dock {
+                width: 100%;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="workspace-header">
+        <div class="brand" onclick="location.href='dashboard.html'">FOCUS <span style="opacity:0.3">//
+                AGENT WORKSTATION</span></div>
+        <div class="agent-info">
+            <span id="agentName">AGENT: ...</span>
+            <span class="pill" id="livePill">LIVE: 00:00</span>
+            <span class="pill" id="auxPill">AUX: LIVE</span>
+            <span class="pill" id="sessionPill">SESSION: 0</span>
+            <span class="pill" id="salesPill" style="border-color: #333">SALES: 0</span>
+        </div>
+    </div>
+
+    <!-- LOBBY -->
+    <div id="lobbyView">
+        <div id="campaignGrid"></div>
+    </div>
+
+    <!-- WORKSTATION -->
+    <div id="roomView">
+        <!-- Sidebar context -->
+        <div class="context-sidebar">
+            <div class="rail-block">
+                <div class="rail-heading">Customer Snapshot</div>
+                <div class="rail-title" id="rName">-</div>
+                <div class="rail-sub" id="rCompany">Company: -</div>
+                <div class="rail-sub" id="rPartnership">Partnership: -</div>
+            </div>
+            <div class="rail-block rail-flex rail-gap-top">
+                <div class="rail-heading">Card Data</div>
+                <div id="cardDetails" class="rail-list"></div>
+            </div>
+        </div>
+
+        <!-- Center Stage -->
+        <div class="stage-area">
+            <div class="center-pane">
+                <div class="priority-badge">
+                    <div class="priority-label">CUSTOMER INDICATOR</div>
+                    <div class="priority-val" id="cStatus">...</div>
+                    <div style="font-size: 9px; color: #444; margin-top: 10px;">LOCKED TO YOU</div>
+                </div>
+
+                <div class="action-dock action-dock-inner">
+                    <div class="aux-row">
+                        <select id="auxReason">
+                            <option value="BREAK">Tea / Break</option>
+                            <option value="LUNCH">Lunch</option>
+                            <option value="QUALITY_SESSION">Quality Session</option>
+                            <option value="TEAM_SESSION">Team Session</option>
+                            <option value="SYSTEM_ISSUE">System Issue</option>
+                            <option value="TRAINING">Training</option>
+                            <option value="BIO_BREAK">Bio Break</option>
+                        </select>
+                        <button class="btn" id="auxStartBtn" onclick="startAux()">START AUX</button>
+                        <button class="btn" id="auxEndBtn" onclick="endAux()" disabled>RESUME</button>
+                    </div>
+                    <div class="call-gate">
+                        <div>
+                            <div class="gate-status" id="callGateStatus">CALL NOT STARTED</div>
+                            <div class="gate-timer" id="callGateTimer">00:00</div>
+                        </div>
+                        <div class="call-gate-actions">
+                            <button class="btn" id="startCallBtn" onclick="startCallAttempt()">START CALL</button>
+                            <button class="btn" id="endCallBtn" onclick="endCallAttempt()" disabled>END CALL</button>
+                        </div>
+                    </div>
+                    <div class="inline-row">
+                        <select id="primaryDisposition"></select>
+                        <select id="secondaryDisposition"></select>
+                    </div>
+                    <div id="callbackPanel" class="callback-panel">
+                        <label for="callbackAt" style="font-size:10px; color:#9a9a9a; letter-spacing:0.8px;">Callback Time</label>
+                        <input id="callbackAt" type="datetime-local" class="field-input" />
+                        <div id="callbackHelp" class="callback-help">Allowed callback window: 11:00 AM to 7:00 PM.</div>
+                    </div>
+                    <textarea id="remarks" rows="3" placeholder="Remarks / Notes" class="remarks-box"></textarea>
+                    <button class="btn btn-primary" id="submitNextBtn" onclick="disposeFromForm()">SUBMIT & NEXT</button>
+                </div>
+            </div>
+
+            <aside class="right-rail">
+                <div class="rail-block rail-flex">
+                    <div class="rail-heading">Pending Callbacks</div>
+                    <div id="pendingCallbacks" class="callback-list"></div>
+                </div>
+                <div class="rail-block rail-flex">
+                    <div class="rail-heading">Customer Call Timeline</div>
+                    <div id="callTimeline" class="timeline-list"></div>
+                </div>
+            </aside>
+
+            <div style="position: absolute; bottom: 20px; font-size: 9px; color: #222; font-family: monospace;">
+                Lead ID: <span id="cId">...</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading" id="loader">CONNECTING...</div>
+
+    <script>
+        const colorMap = {
+            RBL: 'var(--lumon-red)',
+            HDFC: 'var(--lumon-blue)',
+            CUB: 'var(--lumon-teal)'
+        };
+
+        let user = null;
+        let currentSource = '';
+        let currentLead = null;
+        let sessionCount = 0;
+        let salesCount = 0;
+        let leadStartTs = null;
+        let liveElapsedSeconds = 0;
+        let liveTickHandle = null;
+        let livePaused = false;
+        let auxActiveReason = null;
+        let dispositionConfig = { primary: [], secondary: [], by_disposition: {} };
+        let callAttemptStartedAt = null;
+        let callAttemptEndedAt = null;
+        let callAttemptTimer = null;
+
+        const CALLBACK_WINDOW_START_HOUR = 11;
+        const CALLBACK_WINDOW_END_HOUR = 19;
+        const CALLBACK_REQUIRED_KEY = 'INTERESTED|REQUESTED CALLBACK (SPECIFIC TIME)';
+        const CALLBACK_OPTIONAL_KEYS = new Set([
+            'INTERESTED|KYC / VKYC TO BE COMPLETED',
+            'PROCESS BLOCKED|VKYC PENDING',
+            'PROCESS BLOCKED|VKYC AGENT NOT CONNECTING',
+            'PROCESS BLOCKED|VKYC DOCUMENT ISSUE',
+            'PROCESS BLOCKED|VKYC LINK NOT WORKING / EXPIRED',
+            'PROCESS BLOCKED|EMAIL NOT RECEIVING OTP / LINK',
+            'PROCESS BLOCKED|SS APP / DEVICE / TECHNICAL ISSUE',
+            'PROCESS BLOCKED|BANK SYSTEM ISSUE'
+        ]);
+
+        const livePill = document.getElementById('livePill');
+        const auxPill = document.getElementById('auxPill');
+
+        function safeParseUser() {
+            try {
+                return JSON.parse(localStorage.getItem('lumon_user'));
+            } catch {
+                return null;
+            }
+        }
+
+        function updateAuxUi() {
+            const startBtn = document.getElementById('auxStartBtn');
+            const endBtn = document.getElementById('auxEndBtn');
+            const startCallBtn = document.getElementById('startCallBtn');
+            const endCallBtn = document.getElementById('endCallBtn');
+            const submitBtn = document.getElementById('submitNextBtn');
+            if (auxActiveReason) {
+                auxPill.textContent = `AUX: ${auxActiveReason.replaceAll('_', ' ')}`;
+                auxPill.classList.add('paused');
+                startBtn.disabled = true;
+                endBtn.disabled = false;
+                livePaused = true;
+                startCallBtn.disabled = true;
+                endCallBtn.disabled = true;
+                submitBtn.disabled = true;
+            } else {
+                auxPill.textContent = 'AUX: LIVE';
+                auxPill.classList.remove('paused');
+                startBtn.disabled = false;
+                endBtn.disabled = true;
+                livePaused = false;
+                submitBtn.disabled = false;
+                startCallBtn.disabled = Boolean(callAttemptStartedAt);
+                endCallBtn.disabled = !callAttemptStartedAt || Boolean(callAttemptEndedAt);
+            }
+        }
+
+        async function syncAuxState() {
+            try {
+                const res = await fetch(`/api/agent-aux-state?agent=${encodeURIComponent(user.name)}`);
+                const data = await res.json();
+                auxActiveReason = data && data.active ? (data.active.aux_code || null) : null;
+                updateAuxUi();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function startAux() {
+            if (callAttemptStartedAt && !callAttemptEndedAt) {
+                alert('End the active call before starting AUX.');
+                return;
+            }
+            const auxReason = document.getElementById('auxReason').value;
+            try {
+                const res = await fetch('/api/agent-aux', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ agent: user.name, action: 'start', aux_code: auxReason })
+                });
+                const data = await res.json();
+                if (!res.ok || data.success === false) {
+                    alert(data.error || 'Unable to start AUX.');
+                    return;
+                }
+                auxActiveReason = auxReason;
+                updateAuxUi();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function endAux() {
+            try {
+                const res = await fetch('/api/agent-aux', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ agent: user.name, action: 'end' })
+                });
+                const data = await res.json();
+                if (!res.ok || data.success === false) {
+                    alert(data.error || 'Unable to end AUX.');
+                    return;
+                }
+                auxActiveReason = null;
+                updateAuxUi();
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function init() {
+            user = safeParseUser();
+            if (!user) {
+                window.location.href = 'index.html';
+                return;
+            }
+            document.getElementById('agentName').textContent = `AGENT: ${user.name}`;
+            await loadDispositions();
+            await syncAuxState();
+            await renderCampaigns();
+        }
+
+        async function renderCampaigns() {
+            const grid = document.getElementById('campaignGrid');
+            grid.innerHTML = '';
+            const res = await fetch('/api/queue-state');
+            const state = await res.json();
+
+            const campaigns = (user.campaigns || []).length ? user.campaigns : ['RBL', 'HDFC', 'CUB'];
+            campaigns.forEach(source => {
+                const active = !state[source] || state[source].active !== false;
+                const card = document.createElement('div');
+                card.className = `room-card ${source.toLowerCase()}-room`;
+                card.onclick = () => enterRoom(source, colorMap[source], active);
+                card.innerHTML = `
+                    <h2>${source} BANK</h2>
+                    <div class="code">PRIORITY_QUEUE_${source}</div>
+                    <div class="status" style="border-color:${active ? '#333' : 'var(--lumon-red)'}; color:${active ? '#666' : 'var(--lumon-red)'};">
+                        ${active ? 'ONLINE' : 'PAUSED'}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        async function loadDispositions() {
+            const res = await fetch('/api/dispositions');
+            const data = await res.json();
+            dispositionConfig = data || { primary: [], secondary: [], by_disposition: {} };
+            const primary = document.getElementById('primaryDisposition');
+            const secondary = document.getElementById('secondaryDisposition');
+            primary.onchange = onPrimaryDispositionChange;
+            secondary.onchange = updateCallbackPanel;
+
+            primary.innerHTML = `<option value="">Primary Disposition</option>` +
+                (data.primary || []).map(d => `<option value="${d}">${d}</option>`).join('');
+            renderSecondaryOptions('');
+            updateCallbackPanel();
+        }
+
+        function renderSecondaryOptions(primaryVal) {
+            const secondary = document.getElementById('secondaryDisposition');
+            const by = dispositionConfig.by_disposition || {};
+            const list = primaryVal ? (by[primaryVal] || []) : [];
+            const placeholder = primaryVal ? 'Sub Disposition' : 'Select Primary First';
+            secondary.innerHTML = `<option value="">${placeholder}</option>` +
+                list.map(d => `<option value="${d}">${d}</option>`).join('');
+        }
+
+        function onPrimaryDispositionChange() {
+            const primaryVal = document.getElementById('primaryDisposition').value;
+            renderSecondaryOptions(primaryVal);
+            updateCallbackPanel();
+        }
+
+        function callbackRuleForSelection(primaryDisposition, secondaryDisposition) {
+            const key = `${(primaryDisposition || '').toUpperCase()}|${(secondaryDisposition || '').toUpperCase()}`;
+            if (key === CALLBACK_REQUIRED_KEY) return 'required';
+            if (CALLBACK_OPTIONAL_KEYS.has(key)) return 'optional';
+            return 'forbidden';
+        }
+
+        function isCallbackWithinWindow(datetimeLocalOrIso) {
+            if (!datetimeLocalOrIso) return false;
+            const d = new Date(datetimeLocalOrIso);
+            if (Number.isNaN(d.getTime())) return false;
+            const hour = d.getHours();
+            return hour >= CALLBACK_WINDOW_START_HOUR && hour < CALLBACK_WINDOW_END_HOUR;
+        }
+
+        function updateCallbackPanel() {
+            const primary = document.getElementById('primaryDisposition').value;
+            const secondary = document.getElementById('secondaryDisposition').value;
+            const rule = callbackRuleForSelection(primary, secondary);
+            const panel = document.getElementById('callbackPanel');
+            const help = document.getElementById('callbackHelp');
+
+            if (rule === 'forbidden') {
+                panel.classList.remove('active');
+                document.getElementById('callbackAt').value = '';
+                return;
+            }
+            panel.classList.add('active');
+            help.textContent = rule === 'required'
+                ? 'Mandatory: set callback between 11:00 AM and 7:00 PM.'
+                : 'Optional: set callback between 11:00 AM and 7:00 PM if needed.';
+        }
+
+        function enterRoom(source, color, active) {
+            if (!active) {
+                alert('Queue is paused by TL.');
+                return;
+            }
+            currentSource = source;
+            document.documentElement.style.setProperty('--accent-color', color);
+
+            document.getElementById('lobbyView').style.display = 'none';
+            document.getElementById('roomView').style.display = 'grid';
+
+            liveElapsedSeconds = 0;
+            livePaused = false;
+            if (liveTickHandle) clearInterval(liveTickHandle);
+            liveTickHandle = setInterval(updateLiveTimer, 1000);
+            fetchNext();
+        }
+
+        function updateLiveTimer() {
+            if (!livePaused) liveElapsedSeconds += 1;
+            const mm = String(Math.floor(liveElapsedSeconds / 60)).padStart(2, '0');
+            const ss = String(liveElapsedSeconds % 60).padStart(2, '0');
+            livePill.textContent = `LIVE: ${mm}:${ss}`;
+            livePill.classList.toggle('active', !livePaused);
+            livePill.classList.toggle('paused', livePaused);
+        }
+
+        async function fetchNext() {
+            showLoader(true);
+            try {
+                const res = await fetch(`/api/next-lead?source=${currentSource}&agent_id=${user.name}`);
+                const lead = await res.json();
+
+                if (!res.ok) {
+                    alert(lead.error || 'Unable to fetch next lead.');
+                    window.location.href = 'operator.html';
+                    return;
+                }
+
+                if (lead && lead.paused) {
+                    alert('Queue paused by TL.');
+                    window.location.href = 'dashboard.html';
+                    return;
+                }
+                if (lead && lead.error) {
+                    alert(lead.error);
+                    window.location.href = 'operator.html';
+                    return;
+                }
+                if (!lead) {
+                    alert("Queue Empty! Take a break.");
+                    location.href = 'dashboard.html';
+                    return;
+                }
+                renderLead(lead);
+            } catch (e) { console.error(e); }
+            finally { showLoader(false); }
+        }
+
+        function renderLead(lead) {
+            currentLead = lead;
+            leadStartTs = Date.now();
+            resetCallGate();
+
+            const isExisting = Boolean(lead.first_contact_at || lead.last_contact_at || Number(lead.not_picked_lifetime_count || 0) > 0);
+            document.getElementById('cStatus').textContent = isExisting ? 'EXISTING CUSTOMER' : 'FRESH CUSTOMER';
+            document.getElementById('cId').textContent = lead.id;
+
+            renderRightRail(lead);
+            loadCallTimeline(lead);
+            loadAgentPendingCallbacks();
+            document.getElementById('primaryDisposition').value = '';
+            renderSecondaryOptions('');
+            document.getElementById('remarks').value = '';
+            document.getElementById('callbackAt').value = '';
+            updateCallbackPanel();
+        }
+
+        function renderStat(label, val, highlight = false) {
+            return `
+                <div class="stat-row">
+                    <div class="stat-label">${label}</div>
+                    <div class="stat-value ${highlight ? 'highlight' : ''}">${val || '-'}</div>
+                </div>
+            `;
+        }
+
+        function formatWhen(iso) {
+            if (!iso) return '-';
+            const d = new Date(iso);
+            if (Number.isNaN(d.getTime())) return String(iso);
+            return d.toLocaleString();
+        }
+
+        async function loadCallTimeline(lead) {
+            const timeline = document.getElementById('callTimeline');
+            timeline.innerHTML = `<div class="timeline-sub">Loading call history...</div>`;
+            try {
+                const leadId = encodeURIComponent(lead.id || '');
+                const phone = encodeURIComponent(lead.phone || '');
+                const res = await fetch(`/api/lead-calls?lead_id=${leadId}&phone=${phone}`);
+                const calls = await res.json();
+                if (!Array.isArray(calls) || calls.length === 0) {
+                    timeline.innerHTML = `<div class="timeline-sub">No previous calls recorded.</div>`;
+                    return;
+                }
+                timeline.innerHTML = calls.map(call => `
+                    <div class="timeline-item">
+                        <div class="timeline-when">${formatWhen(call.timestamp || call.call_ended_at || call.call_started_at)}</div>
+                        <div class="timeline-meta">Agent: ${call.agent || '-'}</div>
+                        <div class="timeline-meta">Disposition: ${call.disposition || '-'}</div>
+                        <div class="timeline-sub">Sub Disposition: ${call.sub_disposition || '-'}</div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.error(e);
+                timeline.innerHTML = `<div class="timeline-sub">Unable to load call history.</div>`;
+            }
+        }
+
+        async function loadAgentPendingCallbacks() {
+            const callbacksBox = document.getElementById('pendingCallbacks');
+            callbacksBox.innerHTML = `<div class="timeline-sub">Loading your pending callbacks...</div>`;
+            try {
+                const res = await fetch(`/api/agent-callbacks?agent_id=${encodeURIComponent(user.name)}&limit=120`);
+                const payload = await res.json();
+                const rows = Array.isArray(payload.rows) ? payload.rows : [];
+                if (!rows.length) {
+                    callbacksBox.innerHTML = `<div class="timeline-sub">No pending or overdue callbacks assigned to you.</div>`;
+                    return;
+                }
+                callbacksBox.innerHTML = rows.map(item => `
+                    <div class="callback-item">
+                        <div class="callback-time">Required Callback At: ${formatWhen(item.next_action_at)} ${item.overdue ? '<span style="color:#ff5a5f;">(OVERDUE)</span>' : ''}</div>
+                        <div class="callback-meta">${item.name} | ${item.phone}</div>
+                        <div class="callback-meta">Card / Queue: ${item.source} | Stage: ${item.stage}</div>
+                        <div class="callback-meta">Disposition: ${item.last_disposition}</div>
+                        <div class="callback-meta">Sub: ${item.last_sub_disposition || '-'}</div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.error(e);
+                callbacksBox.innerHTML = `<div class="timeline-sub">Unable to load your pending callbacks.</div>`;
+            }
+        }
+
+        function renderRightRail(lead) {
+            const v = lead.variables || {};
+            const company = lead.company || v['company - company identifier__company_name'] || v['company_name'] || '-';
+            const partnership = v['company - company identifier__company_partnership_type'] || v['company_partnership_type'] || '-';
+
+            document.getElementById('rName').textContent = lead.cust_name || lead.name || '-';
+            document.getElementById('rCompany').textContent = `Company: ${company || '-'}`;
+            document.getElementById('rPartnership').textContent = `Partnership: ${partnership || '-'}`;
+
+            const cardFields = [];
+            if (lead.source === 'RBL') {
+                cardFields.push(['Application Status', lead.current_application_status || lead.application_status || '-']);
+                cardFields.push(['Income Group', v['income_group']]);
+                cardFields.push(['Credit Score Group', v['credit_score_group']]);
+                cardFields.push(['RBL Approved', v['rbl_approved']]);
+                cardFields.push(['HDFC Approved', v['hdfc_approved']]);
+                cardFields.push(['Campaign Name', v['Campaign Name']]);
+                cardFields.push(['Application Updated', v['rbl application created at'] || lead.app_updated_at]);
+            } else if (lead.source === 'HDFC') {
+                cardFields.push(['Application Status', lead.current_application_status || lead.application_status || '-']);
+                cardFields.push(['KYC Status', lead.kyc_status || v['KYC Status']]);
+                cardFields.push(['Customer Type', v['CUSTOMER_TYPE']]);
+                cardFields.push(['Campaign Name', v['Campaign Name']]);
+                cardFields.push(['Product', v['Product Des']]);
+                cardFields.push(['VKYC Status', v['VKYC_STATUS']]);
+                cardFields.push(['Final Decision', v['FINAL_DECISION']]);
+            } else if (lead.source === 'CUB') {
+                cardFields.push(['Application Status', lead.current_application_status || lead.application_status || '-']);
+                cardFields.push(['KYC Status', lead.kyc_status || v['latest_kyc_status']]);
+                cardFields.push(['Partnership Type', v['company_partnership_type']]);
+                cardFields.push(['Offer ID', v['offer_id']]);
+                cardFields.push(['Journey Version', v['journey_version']]);
+                cardFields.push(['Application Updated', v['updated_at'] || lead.app_updated_at]);
+            }
+
+            const rows = cardFields
+                .filter(([_, value]) => value !== undefined && value !== null && `${value}`.trim() !== '')
+                .map(([key, value]) => `
+                    <div class="detail-row">
+                        <div class="detail-key">${key}</div>
+                        <div class="detail-val">${value}</div>
+                    </div>
+                `)
+                .join('');
+
+            document.getElementById('cardDetails').innerHTML = rows || `
+                <div class="detail-row">
+                    <div class="detail-key">Info</div>
+                    <div class="detail-val">No mapped card fields</div>
+                </div>`;
+        }
+
+        function resetCallGate() {
+            callAttemptStartedAt = null;
+            callAttemptEndedAt = null;
+            if (callAttemptTimer) {
+                clearInterval(callAttemptTimer);
+                callAttemptTimer = null;
+            }
+            document.getElementById('callGateStatus').textContent = 'CALL NOT STARTED';
+            document.getElementById('callGateTimer').textContent = '00:00';
+            document.getElementById('startCallBtn').disabled = false;
+            document.getElementById('endCallBtn').disabled = true;
+            updateAuxUi();
+        }
+
+        function formatSeconds(seconds) {
+            const s = Math.max(0, Number(seconds || 0));
+            const mm = String(Math.floor(s / 60)).padStart(2, '0');
+            const ss = String(s % 60).padStart(2, '0');
+            return `${mm}:${ss}`;
+        }
+
+        async function startCallAttempt() {
+            if (!currentLead || callAttemptStartedAt) return;
+            if (auxActiveReason) {
+                alert('Resume from AUX before starting a call.');
+                return;
+            }
+            callAttemptStartedAt = Date.now();
+            callAttemptEndedAt = null;
+            document.getElementById('callGateStatus').textContent = 'CALL IN PROGRESS';
+            document.getElementById('startCallBtn').disabled = true;
+            document.getElementById('endCallBtn').disabled = false;
+            callAttemptTimer = setInterval(() => {
+                if (!callAttemptStartedAt) return;
+                const elapsed = Math.floor((Date.now() - callAttemptStartedAt) / 1000);
+                document.getElementById('callGateTimer').textContent = formatSeconds(elapsed);
+            }, 1000);
+            try {
+                await fetch('/api/call-state', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: currentLead.id, agent_id: user.name, action: 'start' })
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function endCallAttempt() {
+            if (!callAttemptStartedAt || callAttemptEndedAt) return;
+            callAttemptEndedAt = Date.now();
+            if (callAttemptTimer) {
+                clearInterval(callAttemptTimer);
+                callAttemptTimer = null;
+            }
+            const elapsed = Math.floor((callAttemptEndedAt - callAttemptStartedAt) / 1000);
+            document.getElementById('callGateStatus').textContent = 'CALL ENDED - READY TO DISPOSE';
+            document.getElementById('callGateTimer').textContent = formatSeconds(elapsed);
+            document.getElementById('endCallBtn').disabled = true;
+            try {
+                await fetch('/api/call-state', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: currentLead.id, agent_id: user.name, action: 'end' })
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function disposeFromForm() {
+            if (!currentLead) return;
+            if (auxActiveReason) {
+                alert('Resume from AUX before submitting disposition.');
+                return;
+            }
+            const status = document.getElementById('primaryDisposition').value;
+            const sub = document.getElementById('secondaryDisposition').value;
+            const remarks = document.getElementById('remarks').value;
+            const callbackAt = document.getElementById('callbackAt').value;
+            const callbackRule = callbackRuleForSelection(status, sub);
+            if (!status) {
+                alert('Select a primary disposition.');
+                return;
+            }
+            if (!sub) {
+                alert('Select a sub disposition.');
+                return;
+            }
+            if (!remarks || !remarks.trim()) {
+                alert('Remarks are mandatory.');
+                return;
+            }
+            if (!callAttemptStartedAt) {
+                alert('Start the call before submitting disposition.');
+                return;
+            }
+            if (!callAttemptEndedAt) {
+                alert('End the call before submitting disposition.');
+                return;
+            }
+            if (callbackRule === 'required' && !callbackAt) {
+                alert('Callback time is mandatory for this disposition.');
+                return;
+            }
+            if (callbackRule === 'forbidden' && callbackAt) {
+                alert('Callback time is not allowed for this disposition.');
+                return;
+            }
+            if (callbackAt && !isCallbackWithinWindow(callbackAt)) {
+                alert('Callback must be between 11:00 AM and 7:00 PM.');
+                return;
+            }
+            const durationSec = leadStartTs ? Math.floor((Date.now() - leadStartTs) / 1000) : 0;
+            const callDurationSec = Math.floor((callAttemptEndedAt - callAttemptStartedAt) / 1000);
+            if (callDurationSec < 5) {
+                alert('Call is too short. Please complete the call before disposing.');
+                return;
+            }
+
+            showLoader(true);
+            try {
+                const res = await fetch('/api/update-lead', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: currentLead.id,
+                        agent_id: user.name,
+                        status: status,
+                        sub_disposition: sub,
+                        remarks: remarks,
+                        duration_sec: callDurationSec || durationSec,
+                        source: currentSource,
+                        campaign: (currentLead.variables || {})['Campaign Name'] || '',
+                        next_action_at: callbackAt || null,
+                        cooldown_until: callbackAt || null,
+                        call_attempted: true,
+                        call_started_at: new Date(callAttemptStartedAt).toISOString(),
+                        call_ended_at: new Date(callAttemptEndedAt).toISOString()
+                    })
+                });
+                const payload = await res.json().catch(() => ({}));
+                if (!res.ok || payload.success === false) {
+                    alert(payload.error || payload.message || 'Unable to save disposition.');
+                    showLoader(false);
+                    return;
+                }
+
+                sessionCount++;
+                document.getElementById('sessionPill').textContent = `SESSION: ${sessionCount}`;
+                if (status === 'SALE') {
+                    salesCount++;
+                    document.getElementById('salesPill').textContent = `SALES: ${salesCount}`;
+                    document.getElementById('salesPill').classList.add('active');
+                }
+
+                fetchNext();
+            } catch (e) { console.error(e); showLoader(false); }
+        }
+
+        function showLoader(show) {
+            document.getElementById('loader').style.display = show ? 'flex' : 'none';
+        }
+
+        init();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified DB - Lite CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            height: 100vh;
+        }
+
+        .nav-panel {
+            background: #111;
+            border-right: 2px solid var(--lumon-teal);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Nav Item Styles (Consistent) */
+        .nav-item {
+            padding: 15px;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            border-bottom: 1px solid #222;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover,
+        .nav-item.active {
+            background: rgba(0, 128, 128, 0.1);
+            color: var(--lumon-teal);
+            border-left: 4px solid var(--lumon-teal);
+        }
+
+        .content-panel {
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 10px;
+            background: #000;
+            border: 1px solid var(--lumon-teal);
+            color: var(--lumon-white);
+            font-family: 'Inter', sans-serif;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+
+        th {
+            background: #111;
+            color: var(--lumon-teal);
+            position: sticky;
+            top: 0;
+        }
+
+        tr:hover {
+            background: rgba(0, 128, 128, 0.05);
+        }
+
+        .app-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            margin-right: 5px;
+            border-radius: 4px;
+            font-size: 11px;
+            background: #222;
+            border: 1px solid #444;
+        }
+
+        .app-badge.rbl {
+            border-color: var(--lumon-red);
+            color: #faa;
+        }
+
+        .app-badge.hdfc {
+            border-color: var(--lumon-blue);
+            color: #aaf;
+        }
+
+        .app-badge.cub {
+            border-color: var(--lumon-teal);
+            color: #afa;
+        }
+    </style>
+</head>
+
+<body class="crt grid-bg">
+    <div class="dashboard-grid">
+        <div class="nav-panel">
+            <h3 style="color: var(--lumon-teal); text-align: center; margin-bottom: 40px;">SUPERVISOR</h3>
+            <div class="nav-item mixed-nav" onclick="window.location.href='queue.html'">AGENT WORKSTATION</div>
+            <div class="nav-item" onclick="window.location.href='dashboard.html'">OVERVIEW</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='campaigns.html'">CAMPAIGN CONTROL</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='priority.html'">PRIORITY ENGINE</div>
+            <div class="nav-item mixed-nav" onclick="window.location.href='conversion.html'">CONVERSION LOGIC</div>
+            <div class="nav-item" onclick="window.location.href='analytics.html'">MACRO ANALYTICS</div>
+            <div class="nav-item" onclick="window.location.href='leads.html'">RAW DATA EXPLORER</div>
+            <div class="nav-item active">UNIFIED CUSTOMERS</div>
+            <div class="nav-item" onclick="window.location.href='upload.html'">DATA INGESTION</div>
+            <div class="nav-item" style="color: var(--lumon-red); margin-top: auto;" onclick="logout()">LOGOUT</div>
+        </div>
+
+        <div class="content-panel">
+            <h2>UNIFIED CUSTOMER DATABASE</h2>
+            <p style="color: #666; margin-bottom: 20px;">Aggregated view of unique individuals across all bank lists.
+            </p>
+
+            <input type="text" id="searchInput" class="search-bar" placeholder="SEARCH UNIQUE CUSTOMERS..."
+                onkeyup="handleSearch()">
+
+            <div style="border: 1px solid #333; background: #000; max-height: 70vh; overflow-y: auto;">
+                <table id="custTable">
+                    <thead>
+                        <tr>
+                            <th>CUSTOMER NAME</th>
+                            <th>MOBILE NUMBER</th>
+                            <th>COMPANY</th>
+                            <th>APPLICATIONS PORTFOLIO</th>
+                            <th>TOTAL APPS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Rows -->
+                    </tbody>
+                </table>
+            </div>
+            <div style="font-size: 10px; color: #666; margin-top: 10px;">Total Unique Customers: <span
+                    id="count">0</span></div>
+        </div>
+    </div>
+
+    <script>
+        let fullData = [];
+
+        function logout() {
+            localStorage.removeItem('lumon_user');
+            window.location.href = 'index.html';
+        }
+
+        async function fetchCustomers() {
+            try {
+                const res = await fetch('/api/customers');
+                fullData = await res.json();
+                renderTable(fullData);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+            document.getElementById('count').textContent = data.length;
+
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+
+                // Build badges
+                const badges = row.applications.map(app => {
+                    const cls = app.source.toLowerCase();
+                    return `<span class="app-badge ${cls}"><b>${app.source}</b>: ${app.status}</span>`;
+                }).join('');
+
+                tr.innerHTML = `
+                    <td style="font-weight:bold; color: var(--lumon-white);">${row.name || 'Unknown'}</td>
+                    <td>${row.phone}</td>
+                    <td>${row.company || '-'}</td>
+                    <td>${badges}</td>
+                    <td>${row.applications.length}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function handleSearch() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = fullData.filter(r =>
+                (r.name && r.name.toLowerCase().includes(q)) ||
+                (r.phone && r.phone.includes(q))
+            );
+            renderTable(filtered);
+        }
+
+        fetchCustomers();
+    </script>
+    <script src='js/focus-nav.js'></script>
+</body>
+
+</html>

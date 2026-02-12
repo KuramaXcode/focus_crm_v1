@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Priority Engine - Lite CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        body {
+            background: #000;
+            color: #ccc;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            height: 60px;
+            border-bottom: 1px solid #222;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            background: #050505;
+        }
+
+        .brand {
+            color: var(--lumon-teal);
+            font-weight: bold;
+            letter-spacing: 2px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .main-container {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            background: #080808;
+            border-right: 1px solid #222;
+            padding: 20px;
+        }
+
+        .menu-item {
+            padding: 15px;
+            cursor: pointer;
+            color: #666;
+            font-size: 12px;
+            letter-spacing: 1px;
+            border-radius: 4px;
+            margin-bottom: 5px;
+            transition: all 0.2s;
+        }
+
+        .menu-item:hover {
+            background: #111;
+            color: #fff;
+        }
+
+        .menu-item.active {
+            background: #1a1a1a;
+            color: var(--lumon-teal);
+            border-left: 3px solid var(--lumon-teal);
+        }
+
+        /* EDITOR AREA */
+        .editor {
+            padding: 40px;
+            overflow-y: auto;
+        }
+
+        .section-title {
+            font-size: 24px;
+            color: #fff;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .section-desc {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 40px;
+            max-width: 600px;
+        }
+
+        .card {
+            background: #0a0a0a;
+            border: 1px solid #222;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .card h3 {
+            font-size: 14px;
+            color: #fff;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border-bottom: 1px solid #222;
+            padding-bottom: 10px;
+        }
+
+        .rule-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 3fr 50px;
+            gap: 15px;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 9px;
+            color: #555;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+
+        input,
+        select {
+            background: #111;
+            border: 1px solid #333;
+            color: #ddd;
+            padding: 8px 12px;
+            font-size: 12px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--lumon-teal);
+            outline: none;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            background: #222;
+            color: #888;
+            border: 1px solid #444;
+            cursor: pointer;
+            font-size: 11px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background: #333;
+            color: #fff;
+        }
+
+        .btn-primary {
+            background: var(--lumon-teal);
+            color: #000;
+            border-color: var(--lumon-teal);
+            opacity: 0.8;
+        }
+
+        .btn-primary:hover {
+            opacity: 1;
+            background: var(--lumon-teal);
+            color: #000;
+        }
+
+        .btn-danger {
+            color: var(--lumon-red);
+            border-color: #333;
+            background: transparent;
+        }
+
+        .btn-danger:hover {
+            background: rgba(255, 0, 0, 0.1);
+            border-color: var(--lumon-red);
+        }
+
+        .json-dump {
+            font-family: monospace;
+            font-size: 10px;
+            color: #444;
+            margin-top: 50px;
+            white-space: pre-wrap;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <div class="brand" onclick="location.href='dashboard.html'">FOCUS <span style="opacity:0.3">// PRIORITY
+                ENGINE</span></div>
+        <button class="btn btn-primary" onclick="saveRules()">SAVE CONFIGURATION</button>
+    </div>
+
+    <div class="main-container">
+        <div class="sidebar">
+            <div class="menu-item active" onclick="showSection('global', event)">GLOBAL GUARDRAILS</div>
+            <div class="menu-item" onclick="showSection('rbl', event)">QUEUE: RBL BANK</div>
+            <div class="menu-item" onclick="showSection('hdfc', event)">QUEUE: HDFC BANK</div>
+            <div class="menu-item" onclick="showSection('cub', event)">QUEUE: CUB BANK</div>
+        </div>
+
+        <div class="editor" id="editorArea">
+            <!-- DYNAMIC CONTENT -->
+        </div>
+    </div>
+
+    <script>
+        let config = {};
+
+        async function loadRules() {
+            try {
+                const res = await fetch('/api/rules');
+                config = await res.json();
+                showSection('global');
+            } catch (e) { console.error(e); }
+        }
+
+        function showSection(section, evt) {
+            document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('active'));
+            if (evt && evt.target) {
+                evt.target.classList.add('active');
+            } else {
+                const fallback = document.querySelector(`.menu-item[onclick*="${section}"]`);
+                if (fallback) fallback.classList.add('active');
+            }
+
+            const container = document.getElementById('editorArea');
+            container.innerHTML = '';
+
+            if (section === 'global') renderGlobal(container);
+            else renderQueue(container, section.toUpperCase());
+        }
+
+        function renderGlobal(container) {
+            const g = config.global_guardrails || {};
+            container.innerHTML = `
+                <div class="section-title">Global Guardrails</div>
+                <div class="section-desc">Safety limits that apply to ALL queues and agents.</div>
+                
+                <div class="card">
+                    <h3>Activity Limits</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div class="input-group">
+                            <label>Max Attempts Per Day</label>
+                            <input type="number" value="${g.max_attempts_daily || 3}" onchange="updateGlobal('max_attempts_daily', this.value)">
+                        </div>
+                        <div class="input-group">
+                            <label>Max Attempts Lifetime</label>
+                            <input type="number" value="${g.max_attempts_lifetime || 10}" onchange="updateGlobal('max_attempts_lifetime', this.value)">
+                        </div>
+                         <div class="input-group">
+                            <label>Cool-off Period (Minutes)</label>
+                            <input type="number" value="${g.cool_off_minutes || 60}" onchange="updateGlobal('cool_off_minutes', this.value)">
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderQueue(container, queueName) {
+            const rules = config.queues[queueName] || [];
+
+            let html = `
+                <div class="section-title">Queue Logic: ${queueName}</div>
+                <div class="section-desc">Define scoring rules. Higher score = Higher priority.</div>
+                <div id="rulesContainer">
+            `;
+
+            rules.forEach((rule, index) => {
+                const cond = rule.conditions[0] || { field: '', operator: '', value: '' }; // MVP: support 1 condition for editing
+                html += `
+                    <div class="card">
+                        <div class="rule-row">
+                            <div class="input-group">
+                                <label>Rule Name</label>
+                                <input type="text" value="${rule.name}" onchange="updateRule('${queueName}', ${index}, 'name', this.value)">
+                            </div>
+                             <div class="input-group">
+                                <label>Priority Score</label>
+                                <input type="number" value="${rule.score}" onchange="updateRule('${queueName}', ${index}, 'score', this.value)">
+                            </div>
+                             <div class="input-group">
+                                <label>Condition</label>
+                                <div style="display: flex; gap: 5px;">
+                                    <input type="text" placeholder="Field" value="${cond.field}" onchange="updateCondition('${queueName}', ${index}, 'field', this.value)">
+                                    <select onchange="updateCondition('${queueName}', ${index}, 'operator', this.value)">
+                                        <option value="equals" ${cond.operator === 'equals' ? 'selected' : ''}>Equals</option>
+                                        <option value="contains" ${cond.operator === 'contains' ? 'selected' : ''}>Contains</option>
+                                    </select>
+                                    <input type="text" placeholder="Value" value="${cond.value}" onchange="updateCondition('${queueName}', ${index}, 'value', this.value)">
+                                </div>
+                            </div>
+                            <button class="btn btn-danger" onclick="deleteRule('${queueName}', ${index})">X</button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div><button class="btn" onclick="addRule('${queueName}')">+ ADD NEW RULE</button>`;
+            container.innerHTML = html;
+        }
+
+        // --- UPDATE HANDLERS ---
+
+        function updateGlobal(key, val) {
+            config.global_guardrails[key] = parseInt(val);
+        }
+
+        function updateRule(queue, index, field, val) {
+            if (field === 'score') val = parseInt(val);
+            config.queues[queue][index][field] = val;
+        }
+
+        function updateCondition(queue, index, subfield, val) {
+            config.queues[queue][index].conditions[0][subfield] = val;
+        }
+
+        function addRule(queue) {
+            if (!config.queues[queue]) config.queues[queue] = [];
+            config.queues[queue].push({
+                name: "NEW_RULE",
+                score: 10,
+                conditions: [{ field: "status", operator: "equals", value: "NEW" }]
+            });
+            const container = document.getElementById('editorArea');
+            renderQueue(container, queue); // Re-render
+        }
+
+        function deleteRule(queue, index) {
+            config.queues[queue].splice(index, 1);
+            const container = document.getElementById('editorArea');
+            renderQueue(container, queue);
+        }
+
+        async function saveRules() {
+            try {
+                const res = await fetch('/api/save-rules', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                const data = await res.json();
+                if (data.success) alert('Configuration Saved & Applied!');
+                else alert('Error Saving');
+            } catch (e) {
+                console.error(e);
+                alert('Network Error');
+            }
+        }
+
+        // Load on start
+        loadRules();
+
+    </script>
+    <script src="js/focus-nav.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CUB Batch Upload Test</title>
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/retro.css">
+
+    <style>
+        .upload-zone {
+            border: 4px dashed #555;
+            background: #111;
+            padding: var(--space-2xl);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--retro-cyan);
+            background: #222;
+        }
+
+        .upload-zone.dragover {
+            border-color: var(--retro-yellow);
+            background: #333;
+        }
+
+        .results {
+            margin-top: var(--space-xl);
+        }
+
+        .result-card {
+            background: var(--retro-card-bg);
+            border: 4px solid #000;
+            padding: var(--space-lg);
+            margin-bottom: var(--space-md);
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--space-md);
+            margin-top: var(--space-md);
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: var(--space-md);
+            background: #222;
+            border: 2px solid #333;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: var(--space-sm);
+            font-family: var(--font-header);
+        }
+
+        .stat-value.new {
+            color: var(--retro-green);
+        }
+
+        .stat-value.progressed {
+            color: var(--retro-cyan);
+        }
+
+        .stat-value.unchanged {
+            color: #555;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #aaa;
+        }
+
+        pre {
+            background: #000;
+            padding: var(--space-md);
+            border: 2px solid #333;
+            overflow: auto;
+            max-height: 400px;
+            font-family: var(--font-body);
+            color: var(--retro-green);
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+        <div class="page-header"
+            style="border-bottom: 4px solid #333; padding-bottom: 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <h1 class="page-title">DEBUG: CUB BATCH UPLOAD</h1>
+                <p class="page-subtitle">RAW UPLOAD INTERFACE</p>
+            </div>
+            <a href="dashboard.html" class="btn btn-secondary">BACK TO DASHBOARD</a>
+        </div>
+
+        <div class="card">
+            <div class="upload-zone" id="uploadZone">
+                <div style="font-size: 40px; margin-bottom: 10px;">💾</div>
+                <p style="font-size: 1.1rem; margin-bottom: var(--space-sm);">DRAG CSV FILE HERE</p>
+                <p style="color: #666; font-size: 0.875rem;">METABABSE EXPORT COMPATIBLE</p>
+            </div>
+            <input type="file" id="fileInput" accept=".csv" style="display: none;">
+        </div>
+
+        <div class="results" id="results" style="display: none;">
+            <div class="result-card">
+                <h3 style="margin-bottom: var(--space-md); color: var(--retro-yellow);">UPLOAD SUMMARY</h3>
+                <div class="stat-grid">
+                    <div class="stat-item">
+                        <div class="stat-value new" id="statNew">0</div>
+                        <div class="stat-label">NEW LEADS</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value progressed" id="statProgressed">0</div>
+                        <div class="stat-label">PROGRESSED</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value unchanged" id="statUnchanged">0</div>
+                        <div class="stat-label">UNCHANGED</div>
+                    </div>
+                </div>
+                <div style="margin-top: var(--space-lg); font-family: var(--font-body);">
+                    <p><strong>BATCH ID:</strong> <span id="batchId"></span></p>
+                    <p><strong>FILENAME:</strong> <span id="filename"></span></p>
+                    <p><strong>TIME:</strong> <span id="uploadTime"></span></p>
+                    <p><strong>TOTAL:</strong> <span id="totalRecords"></span></p>
+                </div>
+            </div>
+
+            <div class="result-card">
+                <h3 style="margin-bottom: var(--space-md); color: var(--retro-cyan);">STAGE DISTRIBUTION</h3>
+                <div id="stageDistribution"></div>
+            </div>
+
+            <div class="result-card">
+                <h3 style="margin-bottom: var(--space-md); color: var(--retro-green);">RAW SERVER RESPONSE</h3>
+                <pre id="rawResponse"></pre>
+            </div>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/data-cleaner.js"></script>
+
+    <script>
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+        const results = document.getElementById('results');
+
+        // Click to upload
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        // File selection
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) processFile(file);
+            fileInput.value = ''; // Reset
+        });
+
+        // Drag and drop
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) processFile(file);
+        });
+
+        async function processFile(file) {
+            console.log('Processing file:', file.name);
+
+            if (!file.name.endsWith('.csv')) {
+                alert('Please select a CSV file');
+                return;
+            }
+
+            uploadZone.innerHTML = '<p style="color: var(--retro-yellow);">⏳ READING DATA...</p>';
+
+            try {
+                // Parse CSV
+                const csvData = await new Promise((resolve, reject) => {
+                    Papa.parse(file, {
+                        header: true,
+                        skipEmptyLines: true,
+                        complete: (results) => resolve(results.data),
+                        error: (error) => reject(error)
+                    });
+                });
+
+                console.log('CSV parsed:', csvData.length, 'rows');
+
+                // Clean data
+                const cleanedLeads = DataCleaner.clean(csvData, 'cub');
+                console.log('Cleaned leads:', cleanedLeads.length);
+
+                // Upload batch
+                uploadZone.innerHTML = '<p style="color: var(--retro-cyan);">⏳ UPLOADING TO SERVER...</p>';
+                const response = await Storage.uploadCubBatch(cleanedLeads, file.name);
+                console.log('Upload response:', response);
+
+                // Show results
+                displayResults(response, file.name);
+
+            } catch (error) {
+                console.error('Error:', error);
+                uploadZone.innerHTML = `<p style="color: var(--retro-red);">❌ ERROR: ${error.message}</p>`;
+                setTimeout(() => {
+                    uploadZone.innerHTML = '<p>DRAG & DROP TO RETRY</p>';
+                }, 3000);
+            }
+        }
+
+        function displayResults(response, filename) {
+            const batch = response.batch;
+
+            // Update stats
+            document.getElementById('statNew').textContent = batch.changes.new;
+            document.getElementById('statProgressed').textContent = batch.changes.progressed;
+            document.getElementById('statUnchanged').textContent = batch.changes.unchanged;
+
+            document.getElementById('batchId').textContent = batch.id;
+            document.getElementById('filename').textContent = batch.filename;
+            document.getElementById('uploadTime').textContent = new Date(batch.upload_timestamp).toLocaleString();
+            document.getElementById('totalRecords').textContent = batch.total_records;
+
+            // Stage distribution
+            const stageDiv = document.getElementById('stageDistribution');
+            stageDiv.innerHTML = Object.entries(batch.stage_distribution)
+                .map(([stage, count]) => `
+                    <div style="display: flex; justify-content: space-between; padding: var(--space-sm); border-bottom: 2px solid #333;">
+                        <span style="color: #fff;">${stage}</span>
+                        <span style="font-weight: 600; color: var(--retro-yellow);">${count}</span>
+                    </div>
+                `).join('');
+
+            // Raw response
+            document.getElementById('rawResponse').textContent = JSON.stringify(response, null, 2);
+
+            // Show results
+            results.style.display = 'block';
+
+            // Reset upload zone
+            uploadZone.innerHTML = `
+                <div style="font-size: 40px; margin-bottom: 10px;">✅</div>
+                <p style="color: var(--retro-green); font-size: 1.1rem;">UPLOAD SUCCESS!</p>
+                <p style="color: #555; font-size: 0.875rem; margin-top: var(--space-sm);">READY FOR NEXT FILE</p>
+            `;
+        }
+    </script>
+</body>
+
+</html>

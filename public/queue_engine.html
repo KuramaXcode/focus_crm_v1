@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Queue Engine V2 - FOCUS CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        .dashboard-grid { display: grid; grid-template-columns: 250px 1fr; height: 100vh; }
+        .content-panel { padding: 24px; overflow-y: auto; background: #060b0f; }
+        .head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+        .head p { margin:6px 0 0 0; color:#7f9ba4; font-size:12px; }
+        .grid-2 { display:grid; grid-template-columns: 1.2fr 1fr; gap:12px; }
+        .card { background:#0d151b; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:14px; margin-bottom:12px; }
+        .card-title { font-size:12px; color:var(--lumon-teal); letter-spacing:0.8px; text-transform:uppercase; margin-bottom:10px; }
+        .form-grid { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; }
+        .field { display:flex; flex-direction:column; gap:6px; }
+        .field label { color:#90aab2; font-size:10px; text-transform:uppercase; letter-spacing:0.7px; }
+        .hint { font-size:11px; color:#7d9aa2; margin-top:8px; }
+        .quick-flow { display:grid; grid-template-columns: 1fr; gap:8px; }
+        .flow-step { border:1px solid rgba(255,255,255,0.08); border-radius:6px; background:#101820; padding:10px; }
+        .flow-step b { color:#d8f0ef; font-size:11px; letter-spacing:0.3px; }
+        .flow-step span { display:block; font-size:11px; color:#8eaab2; margin-top:4px; }
+        .source-tabs { display:flex; gap:8px; margin-bottom:10px; }
+        .tab-btn { border:1px solid rgba(255,255,255,0.2); background:#101820; color:#b2c8ce; padding:8px 12px; font-size:11px; text-transform:uppercase; border-radius:6px; cursor:pointer; }
+        .tab-btn.active { color:var(--lumon-white); }
+        .tab-btn[data-source='RBL'].active { border-color:var(--focus-source-rbl); color:var(--focus-source-rbl); }
+        .tab-btn[data-source='CUB'].active { border-color:var(--focus-source-cub); color:var(--focus-source-cub); }
+        .tab-btn[data-source='HDFC'].active { border-color:var(--focus-source-hdfc); color:var(--focus-source-hdfc); }
+        .weights-grid { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; }
+        .weight-item { background:#101921; border:1px solid rgba(255,255,255,0.08); border-radius:6px; padding:10px; }
+        .weight-item label { display:block; font-size:10px; color:#8ea8b0; margin-bottom:8px; text-transform:uppercase; }
+        .weight-item input { width:100%; }
+        .btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+        .btn { background:#111c22; border:1px solid rgba(255,255,255,0.18); color:#d2ebea; padding:9px 12px; font-size:11px; text-transform:uppercase; border-radius:6px; cursor:pointer; }
+        .btn.primary { border-color:var(--lumon-teal); color:var(--lumon-teal); }
+        .btn.rbl { border-color:var(--focus-source-rbl); color:var(--focus-source-rbl); }
+        .btn.cub { border-color:var(--focus-source-cub); color:var(--focus-source-cub); }
+        .btn.hdfc { border-color:var(--focus-source-hdfc); color:var(--focus-source-hdfc); }
+        .status-table-wrap { border:1px solid rgba(255,255,255,0.08); border-radius:8px; overflow:auto; max-height:260px; margin-top:10px; }
+        .status-table { width:100%; border-collapse:collapse; font-size:11px; }
+        .status-table th, .status-table td { padding:8px; border-bottom:1px solid rgba(255,255,255,0.06); text-align:left; }
+        .status-table th { color:#98bbc2; text-transform:uppercase; font-size:10px; letter-spacing:0.6px; background:#0f181f; position:sticky; top:0; }
+        .status-table input { width:100%; }
+        .status-table .score-cell { width:90px; }
+        .status-actions { display:flex; gap:8px; margin-top:10px; }
+        .status-actions input { flex:1; }
+        .table-wrap { max-height: 520px; overflow: auto; border:1px solid rgba(255,255,255,0.08); border-radius:8px; }
+        table { width:100%; border-collapse:collapse; font-size:11px; }
+        th, td { padding:8px; border-bottom:1px solid rgba(255,255,255,0.06); text-align:left; vertical-align:top; }
+        th { color:#9cc0c8; text-transform:uppercase; letter-spacing:0.6px; font-size:10px; position:sticky; top:0; background:#0f181f; }
+        .mono { font-family: var(--retro-font); }
+        .score { font-weight:600; color:#d7f5f2; }
+        .badge { display:inline-block; border:1px solid rgba(255,255,255,0.2); border-radius:10px; padding:2px 8px; font-size:10px; }
+        .badge.ok { border-color:rgba(0,163,163,0.35); color:#99d5d5; }
+        .badge.no { border-color:rgba(255,90,95,0.35); color:#f0a1a5; }
+        .sub { color:#8ba5ad; font-size:10px; }
+        @media (max-width: 1300px) { .grid-2 { grid-template-columns: 1fr; } .form-grid, .weights-grid { grid-template-columns: repeat(2,1fr); } }
+    </style>
+</head>
+
+<body class="crt grid-bg">
+    <div class="dashboard-grid">
+        <div class="nav-panel">
+            <div class="nav-item">QUEUE ENGINE V2</div>
+        </div>
+        <div class="content-panel">
+            <div class="head">
+                <div>
+                    <h2 style="margin:0;">QUEUE ENGINE V2</h2>
+                    <p>Set clear calling priorities with a simple, explainable flow your team can trust.</p>
+                </div>
+                <div id="updatedAt" class="sub">Updated: -</div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <div class="card">
+                        <div class="card-title">Global Calling Rules</div>
+                        <div class="form-grid">
+                            <div class="field"><label>Max Attempts Daily</label><input type="number" id="gMaxDaily"></div>
+                            <div class="field"><label>Max Attempts Lifetime</label><input type="number" id="gMaxLife"></div>
+                            <div class="field"><label>Retry Gap Minutes</label><input type="number" id="gCooldown"></div>
+                            <div class="field"><label>Lock TTL Minutes</label><input type="number" id="gLockTtl"></div>
+                            <div class="field"><label>Fairness Top-N Pool</label><input type="number" id="gPool"></div>
+                            <div class="field"><label>Engine Active</label><select id="gActive"><option value="true">true</option><option value="false">false</option></select></div>
+                        </div>
+                        <div class="hint">Leads are callable only when queue is active, company is allowed, retry gap has passed, and attempt limits are valid.</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Queue Decision Flow (At a Glance)</div>
+                        <div class="quick-flow" id="quickFlow"></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-title">Card Queue Controls</div>
+                        <div class="source-tabs" id="sourceTabs">
+                            <button class="tab-btn active" data-source="RBL">RBL</button>
+                            <button class="tab-btn" data-source="CUB">CUB</button>
+                            <button class="tab-btn" data-source="HDFC">HDFC</button>
+                        </div>
+                        <div class="weights-grid">
+                            <div class="weight-item"><label>Journey Stage Importance</label><input type="number" step="0.01" min="0" max="1" id="wStage"></div>
+                            <div class="weight-item"><label>Freshness Importance</label><input type="number" step="0.01" min="0" max="1" id="wRecency"></div>
+                            <div class="weight-item"><label>Reachability Importance</label><input type="number" step="0.01" min="0" max="1" id="wContact"></div>
+                            <div class="weight-item"><label>Campaign Importance</label><input type="number" step="0.01" min="0" max="1" id="wCampaign"></div>
+                            <div class="weight-item"><label>Urgency Window Importance</label><input type="number" step="0.01" min="0" max="1" id="wSla"></div>
+                            <div class="weight-item"><label>Manual Priority Importance</label><input type="number" step="0.01" min="0" max="1" id="wManual"></div>
+                            <div class="weight-item"><label>Urgency Window (Hours)</label><input type="number" min="1" id="sSlaHours"></div>
+                        </div>
+                        <div class="btn-row">
+                            <button class="btn rbl" onclick="applyTemplate('balanced')">Apply Balanced</button>
+                            <button class="btn cub" onclick="applyTemplate('fresh_first')">Apply Fresh First</button>
+                            <button class="btn hdfc" onclick="applyTemplate('sla_rescue')">Apply Urgent Recovery</button>
+                            <button class="btn primary" onclick="saveConfig()">Save Queue Rules</button>
+                            <button class="btn" onclick="loadExplain()">Run Simulation</button>
+                        </div>
+                        <div class="card-title" style="margin-top:14px;">Status Priority Legend (Low to High)</div>
+                        <div class="hint">This directly controls second-level ranking for fresh leads in this card queue.</div>
+                        <div class="status-table-wrap">
+                            <table class="status-table">
+                                <thead>
+                                    <tr>
+                                        <th>Status</th>
+                                        <th class="score-cell">Rank Score</th>
+                                        <th style="width:80px;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="statusPriorityRows"></tbody>
+                            </table>
+                        </div>
+                        <div class="status-actions">
+                            <input id="newStatusName" placeholder="Add new status label (e.g. RBL_OFFER_ACCEPTED)" />
+                            <input id="newStatusScore" type="number" min="1" max="100" placeholder="Score" style="max-width:90px;" />
+                            <button class="btn" onclick="addStatusRow()">Add Status</button>
+                        </div>
+                        <div id="saveMsg" class="hint"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Queue Preview and Why</div>
+                    <div class="hint" id="previewMeta">Source: RBL</div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Lead</th>
+                                    <th>Eligibility</th>
+                                    <th>Score</th>
+                                    <th>Why</th>
+                                </tr>
+                            </thead>
+                            <tbody id="previewRows"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const FALLBACK_CFG = {
+            version: 2,
+            active: true,
+            global: {
+                max_attempts_daily: 2,
+                max_attempts_lifetime: 10,
+                cooldown_minutes: 0,
+                lock_ttl_minutes: 60,
+                fairness_pool_size: 5
+            },
+            sources: {
+                RBL: { sla_hours: 24, weights: { stage: 0.35, recency: 0.2, contactability: 0.2, campaign: 0.1, sla: 0.1, manual: 0.05 }, app_status_scores: { 'RBL LOW INITIATED': 10, 'LOW INITIATED': 10, RBL_DATA_CAPTURED: 25, RBL_QDE_1_SUCCESS: 45, RBL_QDE_2_SUCCESS: 60, RBL_REDIRECTION_LINK_GENERATED: 80, RBL_VKYC_PENDING: 95, BLANK: 1 } },
+                CUB: { sla_hours: 24, weights: { stage: 0.35, recency: 0.2, contactability: 0.2, campaign: 0.1, sla: 0.1, manual: 0.05 }, app_status_scores: { INITIATED: 10, CUB_DATA_CAPTURED: 20, CUB_DEDUPE_CHECK_COMPLETED: 35, CUB_HUNTER_CHECK_COMPLETED: 50, CUB_CIF_CREATED: 65, CUB_BRE_COMPLETED: 80, CUB_AGREEMENT_SIGNED: 95, BLANK: 1 } },
+                HDFC: { sla_hours: 24, weights: { stage: 0.3, recency: 0.15, contactability: 0.15, campaign: 0.15, sla: 0.2, manual: 0.05 }, app_status_scores: { CURABLE: 20, 'DAP BLANK': 50, 'KYC PENDING': 95, BLANK: 1 } }
+            }
+        };
+
+        let cfg = null;
+        let activeSource = 'RBL';
+        let statusRows = [];
+
+        function srcClass(source) {
+            return source === 'RBL' ? 'rbl' : (source === 'HDFC' ? 'hdfc' : 'cub');
+        }
+
+        async function fetchConfig() {
+            const saveMsg = document.getElementById('saveMsg');
+            try {
+                const res = await fetch('/api/queue-engine-config');
+                if (!res.ok) throw new Error('Config API unavailable');
+                cfg = await res.json();
+            } catch (_err) {
+                cfg = JSON.parse(JSON.stringify(FALLBACK_CFG));
+                saveMsg.style.color = '#ffcc88';
+                saveMsg.textContent = 'Live config not reachable. Showing fallback defaults.';
+            }
+            if (!cfg || typeof cfg !== 'object') {
+                cfg = JSON.parse(JSON.stringify(FALLBACK_CFG));
+            }
+            if (!cfg.global) cfg.global = { ...FALLBACK_CFG.global };
+            if (!cfg.sources) cfg.sources = { ...FALLBACK_CFG.sources };
+            bindGlobal();
+            bindSource();
+            document.getElementById('updatedAt').textContent = `Updated: ${new Date().toLocaleString()}`;
+        }
+
+        function bindGlobal() {
+            const g = cfg.global || {};
+            document.getElementById('gMaxDaily').value = g.max_attempts_daily ?? 2;
+            document.getElementById('gMaxLife').value = g.max_attempts_lifetime ?? 10;
+            document.getElementById('gCooldown').value = g.cooldown_minutes ?? 0;
+            document.getElementById('gLockTtl').value = g.lock_ttl_minutes ?? 60;
+            document.getElementById('gPool').value = g.fairness_pool_size ?? 5;
+            document.getElementById('gActive').value = String(cfg.active !== false);
+            renderQuickFlow();
+        }
+
+        function normalizeStatusRows(map) {
+            const entries = Object.entries(map || {});
+            if (!entries.length) return [{ status: 'BLANK', score: 1 }];
+            return entries
+                .map(([status, score]) => ({ status, score: Number(score) || 1 }))
+                .sort((a, b) => a.score - b.score);
+        }
+
+        function renderStatusRows() {
+            const tbody = document.getElementById('statusPriorityRows');
+            if (!statusRows.length) {
+                tbody.innerHTML = '<tr><td colspan="3" class="sub">No status mapping yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = statusRows.map((row, idx) => `
+                <tr data-idx="${idx}">
+                    <td><input type="text" class="status-name" value="${row.status}" /></td>
+                    <td class="score-cell"><input type="number" class="status-score" min="1" max="100" value="${row.score}" /></td>
+                    <td><button class="btn" style="padding:6px 8px;" onclick="removeStatusRow(${idx})">Remove</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function addStatusRow() {
+            const name = (document.getElementById('newStatusName').value || '').trim().toUpperCase();
+            const score = Number(document.getElementById('newStatusScore').value || 0);
+            if (!name || score <= 0) return;
+            statusRows.push({ status: name, score });
+            statusRows.sort((a, b) => a.score - b.score);
+            document.getElementById('newStatusName').value = '';
+            document.getElementById('newStatusScore').value = '';
+            renderStatusRows();
+        }
+
+        function removeStatusRow(index) {
+            statusRows = statusRows.filter((_, i) => i !== index);
+            renderStatusRows();
+        }
+
+        function collectStatusRows() {
+            const rows = Array.from(document.querySelectorAll('#statusPriorityRows tr[data-idx]'));
+            if (!rows.length) return [{ status: 'BLANK', score: 1 }];
+            return rows.map((tr) => {
+                const status = (tr.querySelector('.status-name')?.value || '').trim().toUpperCase();
+                const score = Number(tr.querySelector('.status-score')?.value || 1);
+                return { status, score };
+            }).filter(r => r.status).sort((a, b) => a.score - b.score);
+        }
+
+        function renderQuickFlow() {
+            const g = cfg?.global || {};
+            const flow = document.getElementById('quickFlow');
+            flow.innerHTML = `
+                <div class="flow-step"><b>1. Callability Check</b><span>Lead appears only if it is open, not blocked by cooling time, and within attempt limits.</span></div>
+                <div class="flow-step"><b>2. Fresh Lead First</b><span>New uploads are ordered by latest upload time first.</span></div>
+                <div class="flow-step"><b>3. Application Stage Priority</b><span>Within fresh leads, this card's status ladder decides hot to cold order.</span></div>
+                <div class="flow-step"><b>4. Scheduled Actions First</b><span>If \`next_action_at\` exists and lead is callable, nearest due time comes first.</span></div>
+                <div class="flow-step"><b>5. Attempt Policy</b><span>Not picked: daily ${g.max_attempts_daily ?? 2}, partner lifetime ${g.max_attempts_lifetime ?? 10}, retry blocked by \`cooldown_until\`.</span></div>
+            `;
+        }
+
+        function bindSource() {
+            const src = (cfg.sources || {})[activeSource] || {};
+            const w = src.weights || {};
+            document.getElementById('wStage').value = w.stage ?? 0.35;
+            document.getElementById('wRecency').value = w.recency ?? 0.2;
+            document.getElementById('wContact').value = w.contactability ?? 0.2;
+            document.getElementById('wCampaign').value = w.campaign ?? 0.1;
+            document.getElementById('wSla').value = w.sla ?? 0.1;
+            document.getElementById('wManual').value = w.manual ?? 0.05;
+            document.getElementById('sSlaHours').value = src.sla_hours ?? 24;
+            document.getElementById('previewMeta').textContent = `Source: ${activeSource}`;
+            statusRows = normalizeStatusRows(src.app_status_scores || {});
+            renderStatusRows();
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.source === activeSource);
+            });
+        }
+
+        function captureEdits() {
+            if (!cfg.sources) cfg.sources = {};
+            if (!cfg.sources[activeSource]) cfg.sources[activeSource] = {};
+            cfg.active = document.getElementById('gActive').value === 'true';
+            cfg.global = {
+                ...(cfg.global || {}),
+                max_attempts_daily: Number(document.getElementById('gMaxDaily').value || 0),
+                max_attempts_lifetime: Number(document.getElementById('gMaxLife').value || 0),
+                cooldown_minutes: Number(document.getElementById('gCooldown').value || 0),
+                lock_ttl_minutes: Number(document.getElementById('gLockTtl').value || 60),
+                fairness_pool_size: Number(document.getElementById('gPool').value || 5)
+            };
+
+            cfg.sources[activeSource] = {
+                ...(cfg.sources[activeSource] || {}),
+                sla_hours: Number(document.getElementById('sSlaHours').value || 24),
+                app_status_scores: collectStatusRows().reduce((acc, row) => {
+                    acc[row.status] = Number(row.score) || 1;
+                    return acc;
+                }, {}),
+                weights: {
+                    stage: Number(document.getElementById('wStage').value || 0),
+                    recency: Number(document.getElementById('wRecency').value || 0),
+                    contactability: Number(document.getElementById('wContact').value || 0),
+                    campaign: Number(document.getElementById('wCampaign').value || 0),
+                    sla: Number(document.getElementById('wSla').value || 0),
+                    manual: Number(document.getElementById('wManual').value || 0)
+                }
+            };
+        }
+
+        async function saveConfig() {
+            captureEdits();
+            const res = await fetch('/api/queue-engine-config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(cfg)
+            });
+            const data = await res.json();
+            const msg = document.getElementById('saveMsg');
+            if (!res.ok) {
+                msg.style.color = '#ff9da3';
+                msg.textContent = data.error || 'Save failed';
+                return;
+            }
+            msg.style.color = '#99d9d8';
+            msg.textContent = 'Queue rules saved.';
+            cfg = data.config;
+            bindSource();
+            renderQuickFlow();
+            await loadExplain();
+        }
+
+        async function applyTemplate(template) {
+            captureEdits();
+            const res = await fetch('/api/queue-engine-template', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ source: activeSource, template })
+            });
+            const data = await res.json();
+            const msg = document.getElementById('saveMsg');
+            if (!res.ok) {
+                msg.style.color = '#ff9da3';
+                msg.textContent = data.error || 'Template apply failed';
+                return;
+            }
+            msg.style.color = '#99d9d8';
+            msg.textContent = `Template '${template}' applied to ${activeSource}.`;
+            cfg = data.config;
+            bindGlobal();
+            bindSource();
+            renderQuickFlow();
+            await loadExplain();
+        }
+
+        function breakdownText(item) {
+            if (!item.breakdown) return '-';
+            const b = item.breakdown;
+            const uploadAge = (b.recency && b.recency.upload_age_hours !== undefined) ? `${b.recency.upload_age_hours}h` : '-';
+            const appAge = (b.recency && b.recency.app_update_age_hours !== undefined) ? `${b.recency.app_update_age_hours}h` : '-';
+            return `journey ${b.stage.score} | freshness ${b.recency.score} (upload ${uploadAge}, app ${appAge}) | reachability ${b.contactability.score} | campaign ${b.campaign.score} | urgency ${b.sla.score}`;
+        }
+
+        async function loadExplain() {
+            captureEdits();
+            const rows = document.getElementById('previewRows');
+            rows.innerHTML = '<tr><td colspan="5" class="sub">Loading preview...</td></tr>';
+            const res = await fetch(`/api/queue-explain?source=${activeSource}&agent_id=admin&limit=30`);
+            const data = await res.json();
+            if (!res.ok) {
+                rows.innerHTML = `<tr><td colspan="5" class="sub">${data.error || 'Preview failed'}</td></tr>`;
+                return;
+            }
+
+            const topRows = (data.top || []).map((item, idx) => `
+                <tr>
+                    <td class="mono">${idx + 1}</td>
+                    <td><div>${item.name || '-'}</div><div class="sub mono">${item.phone || '-'}</div></td>
+                    <td><span class="badge ok">eligible</span></td>
+                    <td class="score mono">${item.score ?? '-'}</td>
+                    <td class="sub">${breakdownText(item)}</td>
+                </tr>
+            `);
+
+            const exRows = (data.excluded || []).slice(0, 10).map((item) => `
+                <tr>
+                    <td class="mono">-</td>
+                    <td><div>${item.name || '-'}</div><div class="sub mono">${item.phone || '-'}</div></td>
+                    <td><span class="badge no">excluded</span></td>
+                    <td class="score mono">-</td>
+                    <td class="sub">${(item.exclusion_reasons || []).join('; ')}</td>
+                </tr>
+            `);
+
+            rows.innerHTML = [...topRows, ...exRows].join('') || '<tr><td colspan="5" class="sub">No leads found for this source.</td></tr>';
+            document.getElementById('previewMeta').textContent = `Source: ${activeSource} | Eligible: ${data.eligible_count} | Excluded preview: ${data.excluded_count}`;
+        }
+
+        document.getElementById('sourceTabs').addEventListener('click', async (e) => {
+            const btn = e.target.closest('.tab-btn');
+            if (!btn) return;
+            captureEdits();
+            activeSource = btn.dataset.source;
+            bindSource();
+            await loadExplain();
+        });
+
+        (async function init() {
+            await fetchConfig();
+            try {
+                await loadExplain();
+            } catch (_err) {
+                const rows = document.getElementById('previewRows');
+                rows.innerHTML = '<tr><td colspan="5" class="sub">Preview unavailable. Configuration editor is ready.</td></tr>';
+            }
+        })();
+    </script>
+    <script src="js/focus-nav.js"></script>
+</body>
+
+</html>

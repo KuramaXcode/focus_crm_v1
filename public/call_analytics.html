@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Performance - Lite CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background: #000;
+            color: #ccc;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            height: 60px;
+            border-bottom: 1px solid #222;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            background: #050505;
+        }
+
+        .brand {
+            color: var(--lumon-teal);
+            font-weight: bold;
+            letter-spacing: 2px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .main-container {
+            padding: 30px;
+            overflow-y: auto;
+            flex: 1;
+            display: grid;
+            grid-template-rows: auto 1fr;
+            gap: 30px;
+        }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .kpi-card {
+            background: #080808;
+            border: 1px solid #222;
+            padding: 20px;
+            border-radius: 4px;
+        }
+
+        .kpi-label {
+            font-size: 10px;
+            color: #666;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .kpi-value {
+            font-size: 24px;
+            color: #fff;
+            font-weight: 300;
+        }
+
+        .kpi-sub {
+            font-size: 10px;
+            color: var(--lumon-teal);
+            margin-top: 5px;
+        }
+
+        /* Charts Area */
+        .charts-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            min-height: 400px;
+        }
+
+        .chart-card {
+            background: #080808;
+            border: 1px solid #222;
+            padding: 20px;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-header {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #222;
+            padding-bottom: 10px;
+        }
+
+        .chart-wrapper {
+            flex: 1;
+            position: relative;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <div class="brand" onclick="window.location.href='dashboard.html'">FOCUS <span style="opacity:0.3">// TEAM
+                PERFORMANCE</span></div>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn" style="padding: 5px 15px; font-size: 10px;"
+                onclick="window.location.href='calls.html'">VIEW RAW LOGS</button>
+        </div>
+    </div>
+
+    <div class="main-container">
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Calls</div>
+                <div class="kpi-value" id="totalCalls">-</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Unique Agents</div>
+                <div class="kpi-value" id="activeAgents">-</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Avg Duration</div>
+                <div class="kpi-value" id="avgDuration">-</div>
+                <div class="kpi-sub">Seconds per call</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Unique Customers</div>
+                <div class="kpi-value" id="uniqueCust">-</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-container">
+            <div class="chart-card">
+                <div class="chart-header">AGENT PERFORMANCE (VOLUME)</div>
+                <div class="chart-wrapper">
+                    <canvas id="agentChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">DISPOSITION BREAKDOWN</div>
+                <div class="chart-wrapper">
+                    <canvas id="dispChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Global Chart Config
+        Chart.defaults.color = '#666';
+        Chart.defaults.borderColor = '#222';
+
+        async function loadStats() {
+            try {
+                const res = await fetch('/api/call-stats');
+                const data = await res.json();
+
+                // Render KPIs
+                document.getElementById('totalCalls').textContent = data.totalCalls.toLocaleString();
+                document.getElementById('activeAgents').textContent = data.uniqueAgents;
+                document.getElementById('uniqueCust').textContent = data.uniqueCustomers.toLocaleString();
+                document.getElementById('avgDuration').textContent = data.avgDuration + 's';
+
+                // Render Charts
+                renderAgentChart(data.byAgent);
+                renderDispChart(data.byDisposition);
+
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function renderAgentChart(agentData) {
+            const ctx = document.getElementById('agentChart').getContext('2d');
+            const sortedAgents = Object.entries(agentData).sort((a, b) => b[1] - a[1]).slice(0, 15); // Top 15
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sortedAgents.map(a => a[0]),
+                    datasets: [{
+                        label: 'Calls Made',
+                        data: sortedAgents.map(a => a[1]),
+                        backgroundColor: 'rgba(0, 128, 128, 0.6)',
+                        borderColor: 'rgba(0, 128, 128, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function renderDispChart(dispData) {
+            const ctx = document.getElementById('dispChart').getContext('2d');
+            const sorted = Object.entries(dispData).sort((a, b) => b[1] - a[1]);
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: sorted.map(a => a[0]),
+                    datasets: [{
+                        data: sorted.map(a => a[1]),
+                        backgroundColor: [
+                            '#4CAF50', // Green
+                            '#F44336', // Red
+                            '#2196F3', // Blue
+                            '#FF9800', // Orange
+                            '#9E9E9E', // Grey
+                            '#607D8B'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' }
+                    }
+                }
+            });
+        }
+
+        loadStats();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Complete - Lite CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        body {
+            background: #000;
+            color: #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .result-container {
+            width: 600px;
+            background: #080808;
+            border: 1px solid #222;
+            padding: 40px;
+            text-align: center;
+            border-radius: 8px;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            color: #fff;
+            font-weight: 300;
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+        }
+
+        p.sub {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 40px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-box {
+            background: #111;
+            padding: 20px;
+            border-radius: 4px;
+            border: 1px solid #222;
+        }
+
+        .stat-num {
+            font-size: 32px;
+            color: #fff;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-new .stat-num {
+            color: var(--lumon-teal);
+        }
+
+        .stat-update .stat-num {
+            color: var(--lumon-amber);
+        }
+
+        .stat-skip .stat-num {
+            color: #666;
+        }
+
+        .stat-error .stat-num {
+            color: var(--lumon-red);
+        }
+
+        .btn-large {
+            padding: 15px 40px;
+            background: var(--lumon-teal);
+            color: #000;
+            font-weight: bold;
+            font-size: 14px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+        }
+
+        .btn-large:hover {
+            opacity: 0.9;
+            transform: scale(1.02);
+        }
+
+        .btn-secondary {
+            padding: 12px 22px;
+            background: #111;
+            color: #ddd;
+            font-weight: bold;
+            font-size: 12px;
+            border: 1px solid #333;
+            border-radius: 4px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+            margin-right: 10px;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--lumon-red);
+            color: var(--lumon-red);
+        }
+
+        .details {
+            font-family: monospace;
+            font-size: 11px;
+            color: #444;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="result-container">
+        <h1>UPLOAD COMPLETE</h1>
+        <p class="sub">Data Processing Report</p>
+
+        <div class="stats-grid">
+            <div class="stat-box stat-new">
+                <div class="stat-num" id="countNew">0</div>
+                <div class="stat-label">New Records</div>
+            </div>
+            <div class="stat-box stat-update">
+                <div class="stat-num" id="countUpdated">0</div>
+                <div class="stat-label">Updates / Changes</div>
+            </div>
+            <div class="stat-box stat-skip">
+                <div class="stat-num" id="countSkipped">0</div>
+                <div class="stat-label">Skipped / Duplicate</div>
+            </div>
+            <div class="stat-box stat-error">
+                <div class="stat-num" id="countErrors">0</div>
+                <div class="stat-label">Error Rows</div>
+            </div>
+        </div>
+
+        <div>
+            <button class="btn-secondary" id="downloadErrorsBtn" style="display:none;" onclick="downloadErrors()">DOWNLOAD ERROR ROWS</button>
+            <button class="btn-large" onclick="window.location.href='dashboard.html'">PROCEED TO DASHBOARD</button>
+        </div>
+
+        <div class="details" id="rawDetails"></div>
+    </div>
+
+    <script>
+        const result = JSON.parse(localStorage.getItem('uploadResult') || '{}');
+        const stats = result.stats || {};
+
+        document.getElementById('countNew').textContent = stats.new || 0;
+
+        // Handle variations in key names (Ingest vs Call Dump)
+        const updated = stats.updated !== undefined ? stats.updated : 0;
+        const skipped = stats.skipped !== undefined ? stats.skipped : (stats.duplicates || 0);
+        const errors = stats.errors !== undefined ? stats.errors : 0;
+
+        document.getElementById('countUpdated').textContent = updated;
+        document.getElementById('countSkipped').textContent = skipped;
+        document.getElementById('countErrors').textContent = errors;
+
+        document.getElementById('rawDetails').textContent = `TOTAL PROCESSED: ${stats.total || 0}`;
+        if (result.error_file_id) {
+            document.getElementById('downloadErrorsBtn').style.display = 'inline-block';
+        }
+
+        function downloadErrors() {
+            if (!result.error_file_id) return;
+            window.location.href = `/api/upload-errors/${result.error_file_id}`;
+        }
+
+    </script>
+</body>
+
+</html>

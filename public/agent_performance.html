@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Performance - Lite CRM</title>
+    <link rel="stylesheet" href="css/lumon.css">
+    <style>
+        body {
+            background: #000;
+            color: #ccc;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .header {
+            height: 60px;
+            border-bottom: 1px solid #222;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            background: #050505;
+        }
+
+        .brand {
+            color: var(--lumon-teal);
+            font-weight: bold;
+            letter-spacing: 2px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .main-container {
+            padding: 30px;
+            overflow-y: auto;
+            flex: 1;
+            display: grid;
+            grid-template-rows: auto auto 1fr;
+            gap: 30px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+        }
+
+        .kpi-card {
+            background: #080808;
+            border: 1px solid #222;
+            padding: 20px;
+            border-radius: 4px;
+        }
+
+        .kpi-label {
+            font-size: 10px;
+            color: #666;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .kpi-value {
+            font-size: 24px;
+            color: #fff;
+            font-weight: 300;
+        }
+
+        .kpi-sub {
+            font-size: 10px;
+            color: var(--lumon-teal);
+            margin-top: 5px;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            min-height: 360px;
+        }
+
+        .chart-card {
+            background: #080808;
+            border: 1px solid #222;
+            padding: 20px;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-header {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #222;
+            padding-bottom: 10px;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 11px;
+        }
+
+        .bar-label {
+            width: 140px;
+            text-align: right;
+            padding-right: 12px;
+            color: #888;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .bar-track {
+            flex: 1;
+            background: #1a1a1a;
+            height: 8px;
+            border-radius: 2px;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 0;
+            transition: width 1s ease-out;
+            background: var(--lumon-teal);
+            box-shadow: 0 0 5px rgba(0, 128, 128, 0.2);
+        }
+
+        .bar-value {
+            width: 40px;
+            padding-left: 10px;
+            color: #ccc;
+            font-family: monospace;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <div class="brand" onclick="window.location.href='operator.html'">FOCUS <span style="opacity:0.3">//
+                PERSONAL PERFORMANCE</span></div>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn" style="padding: 5px 15px; font-size: 10px;"
+                onclick="window.location.href='queue.html'">ENTER WORKSTATION</button>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Calls</div>
+                <div class="kpi-value" id="totalCalls">-</div>
+                <div class="kpi-sub">All time</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Connected Rate</div>
+                <div class="kpi-value" id="connectedRate">-</div>
+                <div class="kpi-sub">All time</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Avg Duration (sec)</div>
+                <div class="kpi-value" id="avgDuration">-</div>
+                <div class="kpi-sub">All time</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Attributed Sales</div>
+                <div class="kpi-value" id="attrSales">-</div>
+                <div class="kpi-sub">All time</div>
+            </div>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Callbacks</div>
+                <div class="kpi-value" id="callbacks">-</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Unique Customers</div>
+                <div class="kpi-value" id="uniqueCustomers">-</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Sales (By Disposition)</div>
+                <div class="kpi-value" id="salesByDisp">-</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">AUX Time</div>
+                <div class="kpi-value" id="auxTime">-</div>
+            </div>
+        </div>
+
+        <div class="charts-container">
+            <div class="chart-card">
+                <div class="chart-header">Disposition Mix</div>
+                <div id="dispChart"></div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">Campaign Split</div>
+                <div id="campChart"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function safeParseUser() {
+            try {
+                return JSON.parse(localStorage.getItem('lumon_user'));
+            } catch {
+                return null;
+            }
+        }
+
+        function drawBars(containerId, obj) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            if (!obj || Object.keys(obj).length === 0) {
+                container.innerHTML = '<div style="color:#444; text-align:center; padding-top:20px; font-size:11px;">NO DATA</div>';
+                return;
+            }
+            const keys = Object.keys(obj).sort((a, b) => obj[b] - obj[a]);
+            const max = Math.max(...Object.values(obj)) || 1;
+            keys.forEach(k => {
+                const val = obj[k];
+                const pct = (val / max) * 100;
+                container.innerHTML += `
+                    <div class="bar-row">
+                        <div class="bar-label" title="${k}">${k}</div>
+                        <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+                        <div class="bar-value">${val}</div>
+                    </div>
+                `;
+            });
+        }
+
+        function formatSec(totalSeconds) {
+            const s = Math.max(0, Number(totalSeconds || 0));
+            const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+            const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+            return `${hh}:${mm}`;
+        }
+
+        async function loadStats() {
+            const user = safeParseUser();
+            if (!user) {
+                window.location.href = 'index.html';
+                return;
+            }
+            const res = await fetch(`/api/agent-stats?agent=${encodeURIComponent(user.name)}`);
+            const data = await res.json();
+
+            document.getElementById('totalCalls').textContent = data.totalCalls || 0;
+            document.getElementById('connectedRate').textContent = `${data.connectedRate || 0}%`;
+            document.getElementById('avgDuration').textContent = data.avgDuration || 0;
+            document.getElementById('attrSales').textContent = data.attributedSales || 0;
+
+            document.getElementById('callbacks').textContent = data.callbacks || 0;
+            document.getElementById('uniqueCustomers').textContent = data.uniqueCustomers || 0;
+            document.getElementById('salesByDisp').textContent = data.sales || 0;
+            document.getElementById('auxTime').textContent = formatSec(data.auxTotalSec || 0);
+
+            drawBars('dispChart', data.byDisposition);
+            drawBars('campChart', data.byCampaign);
+        }
+
+        loadStats();
+    </script>
+</body>
+
+</html>

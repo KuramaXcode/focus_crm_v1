@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Ingestion - Lite CRM</title>
+    <link rel="stylesheet" href="css/retro.css">
+
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        .upload-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 1200px) {
+            .upload-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .upload-zone {
+            border: 4px dashed var(--retro-panel-border);
+            background: #050505;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--retro-interact);
+            background: #111;
+        }
+
+        .upload-zone.dragover {
+            border-color: var(--retro-status);
+            background: #1a1a1a;
+            transform: scale(1.02);
+            box-shadow: 0 0 20px rgba(255, 255, 0, 0.2);
+        }
+
+        .preview-section {
+            margin-top: 20px;
+            border-top: 2px solid #333;
+            padding-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- HUD BAR -->
+    <header class="hud-bar">
+        <div class="hud-logo">
+            <span onclick="window.location.href='dashboard.html'" style="cursor: pointer;">👾</span>
+            <span onclick="window.location.href='dashboard.html'"
+                style="cursor: pointer; color: var(--retro-text-main);">FOCUS // INGEST</span>
+        </div>
+        <div class="hud-stats">
+            <div class="hud-stat-item">
+                <span class="hud-stat-label">SYSTEM STATUS</span>
+                <span class="hud-stat-value text-green">READY</span>
+            </div>
+        </div>
+        <div class="hud-user">
+            <span class="hud-stat-label" id="userName">PLAYER 1</span>
+        </div>
+    </header>
+
+    <button class="back-btn" onclick="window.location.href='dashboard.html'">
+        < RETURN TO BASE</button>
+
+            <div class="app-container">
+                <h1>DATA INGESTION PROTOCOL</h1>
+                <p class="text-dim">SELECT DATA SOURCE TYPE TO BEGIN UPLOAD OR VIEW ARCHIVES.</p>
+
+                <!-- CUB BATCH SECTION -->
+                <div class="panel" style="margin-bottom: 40px; border-color: var(--retro-interact);">
+                    <div class="panel-header">
+                        <span class="panel-icon text-cyan">🎯</span>
+                        <button class="btn btn-secondary" style="padding: 5px 10px; font-size: 10px;">HISTORY</button>
+                    </div>
+                    <div class="panel-title text-cyan">CUB BATCH UPLOAD</div>
+                    <p class="panel-desc">Primary ingestion method for metabase exports.</p>
+
+                    <div id="cubUploadZone" class="upload-zone">
+                        <div style="font-size: 40px; margin-bottom: 20px;">💾</div>
+                        <div class="text-cyan" style="font-family: var(--font-header);">DROP CSV FILE</div>
+                        <div class="text-dim" style="font-size: 14px; margin-top: 10px;">DETECTS NEW LEADS & PROGRESSION
+                        </div>
+                    </div>
+
+                    <!-- Preview (Hidden) -->
+                    <div id="cubBatchPreview" class="hidden" style="margin-top: 30px;">
+                        <div class="data-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 20px;">
+                            <div class="panel" style="text-align: center;">
+                                <div class="panel-title text-green">NEW</div>
+                                <div style="font-size: 32px;" id="cubNewCount">0</div>
+                            </div>
+                            <div class="panel" style="text-align: center;">
+                                <div class="panel-title text-cyan">UPDATED</div>
+                                <div style="font-size: 32px;" id="cubProgressedCount">0</div>
+                            </div>
+                            <div class="panel" style="text-align: center;">
+                                <div class="panel-title text-dim">UNCHANGED</div>
+                                <div style="font-size: 32px;" id="cubUnchangedCount">0</div>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 20px;">
+                            <button class="btn btn-primary" id="uploadCubBatchBtn">CONFIRM INGESTION</button>
+                            <button class="btn btn-secondary" id="cancelCubBatchBtn">ABORT</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STANDARD UPLOADS -->
+                <h2 class="text-yellow" style="margin-bottom: 20px;">MANUAL OVERRIDES</h2>
+                <div class="upload-grid">
+                    <!-- LEADS -->
+                    <div class="panel">
+                        <div class="panel-title text-green">LEADS DB</div>
+                        <div class="text-dim" id="leadsCount">0 RECORDS</div>
+
+                        <button class="btn btn-secondary" onclick="viewData('leads')"
+                            style="width: 100%; margin-top: 15px; padding: 8px; font-size: 10px;">VIEW DATABASE</button>
+
+                        <div class="upload-zone" id="leadsDropZone" style="margin-top: 20px; height: 150px;">
+                            <span class="text-green">UPLOAD LEADS</span>
+                        </div>
+                        <!-- Preview hidden -->
+                        <div id="leadsPreview" class="hidden preview-section">
+                            <div style="margin-bottom: 10px;">PREVIEW: <span id="leadsPreviewCount">0</span></div>
+                            <div style="display: flex; gap: 10px;">
+                                <button class="btn btn-primary" id="saveLeadsBtn" style="padding: 10px;">SAVE</button>
+                                <button class="btn btn-secondary" id="cancelLeadsBtn" style="padding: 10px;">X</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CALLS -->
+                    <div class="panel">
+                        <div class="panel-title text-yellow">CALL LOGS</div>
+                        <div class="text-dim" id="callsCount">0 RECORDS</div>
+
+                        <button class="btn btn-secondary" onclick="viewData('calls')"
+                            style="width: 100%; margin-top: 15px; padding: 8px; font-size: 10px;">VIEW LOGS</button>
+
+                        <div class="upload-zone" id="callsDropZone" style="margin-top: 20px; height: 150px;">
+                            <span class="text-yellow">UPLOAD CALLS</span>
+                        </div>
+                        <div id="callsPreview" class="hidden preview-section">
+                            <div style="margin-bottom: 10px;">PREVIEW: <span id="callsPreviewCount">0</span></div>
+                            <div style="display: flex; gap: 10px;">
+                                <button class="btn btn-primary" id="saveCallsBtn" style="padding: 10px;">SAVE</button>
+                                <button class="btn btn-secondary" id="cancelCallsBtn" style="padding: 10px;">X</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- WINS -->
+                    <div class="panel">
+                        <div class="panel-title text-cyan">WINS / REVENUE</div>
+                        <div class="text-dim" id="conversionsCount">0 RECORDS</div>
+
+                        <button class="btn btn-secondary" onclick="viewData('conversions')"
+                            style="width: 100%; margin-top: 15px; padding: 8px; font-size: 10px;">VIEW REVENUE</button>
+
+                        <div class="upload-zone" id="conversionsDropZone" style="margin-top: 20px; height: 150px;">
+                            <span class="text-cyan">UPLOAD WINS</span>
+                        </div>
+                        <div id="conversionsPreview" class="hidden preview-section">
+                            <div style="margin-bottom: 10px;">PREVIEW: <span id="conversionsPreviewCount">0</span></div>
+                            <div style="display: flex; gap: 10px;">
+                                <button class="btn btn-primary" id="saveConversionsBtn"
+                                    style="padding: 10px;">SAVE</button>
+                                <button class="btn btn-secondary" id="cancelConversionsBtn"
+                                    style="padding: 10px;">X</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NEW DATA VIEWER SECTION -->
+                <div id="dataInspector" class="panel hidden"
+                    style="margin-top: 40px; border-color: var(--retro-interact);">
+                    <div class="panel-header">
+                        <div>
+                            <span class="panel-icon text-cyan">👁️</span>
+                            <span class="panel-title" id="inspectorTitle">DATABASE VIEW</span>
+                        </div>
+                        <button class="btn btn-secondary" onclick="closeViewer()">CLOSE VIEWER</button>
+                    </div>
+
+                    <div class="table-container" style="max-height: 500px; overflow-y: auto;">
+                        <table id="inspectorTable">
+                            <thead id="inspectorHead"></thead>
+                            <tbody id="inspectorBody"></tbody>
+                        </table>
+                    </div>
+                    <div id="inspectorEmpty" class="text-dim hidden" style="padding: 40px; text-align: center;">NO
+                        RECORDS FOUND IN ARCHIVE.</div>
+                </div>
+
+            </div>
+
+            <!-- Toast Container -->
+            <div class="toast-container" id="toastContainer"></div>
+
+            <!-- Scripts -->
+            <script src="js/auth.js"></script>
+            <script src="js/storage.js"></script>
+            <script src="js/data-cleaner.js"></script>
+            <script src="js/file-upload.js"></script>
+            <script>
+                // Auth check
+                const user = Auth.getCurrentUser();
+                if (!user) window.location.href = '/';
+                document.getElementById('userName').textContent = (user?.name || 'PLAYER 1').toUpperCase();
+
+                // Toast
+                function showToast(message, type = 'success') {
+                    const container = document.getElementById('toastContainer');
+                    const toast = document.createElement('div');
+                    toast.className = `toast ${type}`;
+                    toast.textContent = message.toUpperCase();
+                    container.appendChild(toast);
+                    setTimeout(() => { toast.remove(); }, 3000);
+                }
+
+                // --- Stats Loading ---
+                async function loadStats() {
+                    try {
+                        const [leads, calls, conversions] = await Promise.all([
+                            Storage.getLeads(),
+                            Storage.getCalls(),
+                            Storage.getConversions()
+                        ]);
+                        document.getElementById('leadsCount').textContent = `${leads.length} RECORDS`;
+                        document.getElementById('callsCount').textContent = `${calls.length} RECORDS`;
+                        document.getElementById('conversionsCount').textContent = `${conversions.length} RECORDS`;
+                    } catch (e) { console.error(e); }
+                }
+                loadStats();
+
+                // --- Upload Handlers ---
+                const pendingData = { leads: null, calls: null, conversions: null };
+
+                function setupUploadHandler(type, dropZoneId, previewId, countId, saveBtnId, cancelBtnId) {
+                    FileUpload.init(dropZoneId, {
+                        dataType: type,
+                        onComplete: (result) => {
+                            pendingData[type] = result.cleanedData;
+                            document.getElementById(dropZoneId).classList.add('hidden');
+                            document.getElementById(previewId).classList.remove('hidden');
+                            document.getElementById(countId.replace('Count', 'PreviewCount')).textContent = `${result.rowCount} ROWS`;
+                        },
+                        onError: (err) => showToast(err.message, 'error')
+                    });
+
+                    document.getElementById(saveBtnId).addEventListener('click', async () => {
+                        if (!pendingData[type]) return;
+                        await Storage.appendData(type, pendingData[type]);
+                        showToast("UPLOAD COMPLETE");
+                        pendingData[type] = null;
+                        document.getElementById(dropZoneId).classList.remove('hidden');
+                        document.getElementById(previewId).classList.add('hidden');
+                        loadStats();
+                        // Refresh viewer if open?
+                        closeViewer();
+                    });
+
+                    document.getElementById(cancelBtnId).addEventListener('click', () => {
+                        pendingData[type] = null;
+                        document.getElementById(dropZoneId).classList.remove('hidden');
+                        document.getElementById(previewId).classList.add('hidden');
+                    });
+                }
+
+                setupUploadHandler('leads', 'leadsDropZone', 'leadsPreview', 'leadsCount', 'saveLeadsBtn', 'cancelLeadsBtn');
+                setupUploadHandler('calls', 'callsDropZone', 'callsPreview', 'callsCount', 'saveCallsBtn', 'cancelCallsBtn');
+                setupUploadHandler('conversions', 'conversionsDropZone', 'conversionsPreview', 'conversionsCount', 'saveConversionsBtn', 'cancelConversionsBtn');
+
+                // --- CUB Handler ---
+                const cubUploadZone = document.getElementById('cubUploadZone');
+                const cubBatchPreview = document.getElementById('cubBatchPreview');
+
+                cubUploadZone.addEventListener('dragover', (e) => { e.preventDefault(); cubUploadZone.classList.add('dragover'); });
+                cubUploadZone.addEventListener('dragleave', (e) => { e.preventDefault(); cubUploadZone.classList.remove('dragover'); });
+                cubUploadZone.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    cubUploadZone.classList.remove('dragover');
+                    const file = e.dataTransfer.files[0];
+                    if (file) processCubFile(file);
+                });
+                cubUploadZone.addEventListener('click', () => {
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.accept = '.csv,.xlsx';
+                    input.onchange = (e) => { if (e.target.files[0]) processCubFile(e.target.files[0]); };
+                    input.click();
+                });
+
+                async function processCubFile(file) {
+                    showToast("ANALYZING...", "neutral");
+                    try {
+                        const { data } = await FileUpload.parseFile(file);
+                        const cleaned = data.map(row => {
+                            const newRow = {};
+                            Object.keys(row).forEach(k => newRow[k.trim().toLowerCase().replace(/\s+/g, '_')] = row[k]);
+                            return newRow;
+                        }).filter(r => r.reference_id || r.lead_id || (r.phone && r.name));
+
+                        const response = await fetch('/api/cub/upload', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ leads: cleaned, filename: file.name })
+                        });
+                        const result = await response.json();
+                        if (!result.success) throw new Error(result.error);
+
+                        document.getElementById('cubNewCount').textContent = result.batch.changes.new;
+                        document.getElementById('cubProgressedCount').textContent = result.batch.changes.progressed;
+                        document.getElementById('cubUnchangedCount').textContent = result.batch.changes.unchanged;
+
+                        cubUploadZone.classList.add('hidden');
+                        cubBatchPreview.classList.remove('hidden');
+                        showToast("ANALYSIS COMPLETE");
+
+                    } catch (e) { showToast(e.message, 'error'); }
+                }
+
+                document.getElementById('uploadCubBatchBtn').addEventListener('click', () => {
+                    cubUploadZone.classList.remove('hidden');
+                    cubBatchPreview.classList.add('hidden');
+                    loadStats();
+                });
+                document.getElementById('cancelCubBatchBtn').addEventListener('click', () => {
+                    cubUploadZone.classList.remove('hidden');
+                    cubBatchPreview.classList.add('hidden');
+                });
+
+                // --- Data Inspector Logic ---
+                async function viewData(type) {
+                    const inspector = document.getElementById('dataInspector');
+                    const title = document.getElementById('inspectorTitle');
+                    const thead = document.getElementById('inspectorHead');
+                    const tbody = document.getElementById('inspectorBody');
+                    const empty = document.getElementById('inspectorEmpty');
+
+                    // Show Loading
+                    inspector.classList.remove('hidden');
+                    title.textContent = `LOADING ${type.toUpperCase()}...`;
+                    tbody.innerHTML = '';
+                    thead.innerHTML = '';
+                    empty.classList.add('hidden');
+
+                    try {
+                        const data = await Storage.getData(type);
+
+                        title.textContent = `${type.toUpperCase()} ARCHIVE (${data.length})`;
+                        inspector.scrollIntoView({ behavior: 'smooth' });
+
+                        if (data.length === 0) {
+                            empty.classList.remove('hidden');
+                            return;
+                        }
+
+                        // Render Header
+                        let columns = [];
+                        if (type === 'leads') columns = ['Name', 'Phone', 'Source', 'Status', 'Date'];
+                        if (type === 'calls') columns = ['Agent', 'Phone', 'Status', 'Disposition', 'Duration', 'Date'];
+                        if (type === 'conversions') columns = ['Customer', 'Value', 'Product', 'Agent', 'Date'];
+
+                        thead.innerHTML = `<tr>${columns.map(c => `<th>${c.toUpperCase()}</th>`).join('')}</tr>`;
+
+                        // Render Body
+                        tbody.innerHTML = data.slice(0, 100).map(row => {
+                            if (type === 'leads') {
+                                return `<tr>
+                            <td>${row.full_name || '-'}</td>
+                            <td class="text-cyan">${row.phone || '-'}</td>
+                            <td>${row.source || '-'}</td>
+                            <td>${row.status || 'NEW'}</td>
+                            <td class="text-dim">${row.created_date ? new Date(row.created_date).toLocaleDateString() : '-'}</td>
+                        </tr>`;
+                            }
+                            if (type === 'calls') {
+                                return `<tr>
+                            <td>${row.agent_name || '-'}</td>
+                            <td class="text-cyan">${row.phone || '-'}</td>
+                            <td>${row.call_status || '-'}</td>
+                            <td>${row.disposition || '-'}</td>
+                            <td>${row.duration_seconds || 0}s</td>
+                            <td class="text-dim">${row.call_datetime ? new Date(row.call_datetime).toLocaleString() : '-'}</td>
+                        </tr>`;
+                            }
+                            if (type === 'conversions') {
+                                return `<tr>
+                            <td>${row.customer_name || '-'}</td>
+                            <td class="text-green">₹${row.conversion_value || 0}</td>
+                            <td>${row.product || '-'}</td>
+                            <td>${row.closed_by || '-'}</td>
+                            <td class="text-dim">${row.conversion_date || '-'}</td>
+                        </tr>`;
+                            }
+                        }).join('');
+
+                    } catch (e) {
+                        console.error(e);
+                        showToast("ERROR LOADING DATA", "error");
+                    }
+                }
+
+                function closeViewer() {
+                    document.getElementById('dataInspector').classList.add('hidden');
+                }
+
+            </script>
+</body>
+
+</html>
